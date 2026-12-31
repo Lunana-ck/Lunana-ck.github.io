@@ -1,0 +1,25 @@
+{
+  "username": "Lunana-ck",
+  "tokenEnv": "GITHUB_TOKEN",
+  "news": {
+    "recentDays": 21,
+    "perQuery": 6,
+    "max": 24,
+    "queries": [
+      { "label": "LLM 大模型", "q": "topic:llm stars:>500 pushed:>@recent" },
+      { "label": "AI Agent", "q": "topic:ai-agents stars:>200 pushed:>@recent" },
+      { "label": "RAG 检索增强", "q": "topic:rag stars:>150 pushed:>@recent" },
+      { "label": "MCP 协议", "q": "topic:mcp stars:>150 pushed:>@recent" },
+      { "label": "Agent 框架", "q": "topic:agent stars:>1000 pushed:>@recent" }
+    ]
+  },
+  "projects": {
+    "include": [],
+    "exclude": ["luna-ai-studio", "Lunana-ck.github.io", "CHL-Chile-CBX_TPD"],
+    "excludePatterns": ["cbx", "tpd", "cco"],
+    "includeForks": false,
+    "max": 6,
+    "orderStart": 30,
+    "role": "独立开发"
+  }
+}

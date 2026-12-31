@@ -1,0 +1,23 @@
+---
+import type { KbEntry } from '../lib/content';
+import { formatDate } from '../lib/site';
+
+interface Props {
+  entry: KbEntry;
+}
+
+const { entry } = Astro.props;
+const href = `/kb/${entry.id}/`;
+---
+
+<a class="kb-item" href={href}>
+  <div>
+    <div class="card-meta">
+      <span class="badge">{entry.data.category}</span>
+      <time datetime={entry.data.updatedAt.toISOString()}>更新于 {formatDate(entry.data.updatedAt)}</time>
+    </div>
+    <h3>{entry.data.title}</h3>
+    <p>{entry.data.description}</p>
+  </div>
+  <span class="kb-arrow" aria-hidden="true">→</span>
+</a>

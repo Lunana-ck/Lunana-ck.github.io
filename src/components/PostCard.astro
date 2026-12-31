@@ -1,0 +1,28 @@
+---
+import type { Post } from '../lib/content';
+import { formatDate, readingTime } from '../lib/site';
+import TagPill from './TagPill.astro';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const href = `/blog/${post.id}/`;
+---
+
+<article class="card post-card" data-filter-item data-tags={post.data.category}>
+  <div class="card-meta">
+    <span class="badge">{post.data.category}</span>
+    <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+    <span>{readingTime(post.body)} 分钟阅读</span>
+  </div>
+  <h3><a href={href}>{post.data.title}</a></h3>
+  <p>{post.data.description}</p>
+  <div class="card-foot">
+    <div class="tag-row">
+      {post.data.tags.slice(0, 3).map((tag) => <TagPill tag={tag} />)}
+    </div>
+    <a class="text-link" href={href}>阅读全文 <span aria-hidden="true">→</span></a>
+  </div>
+</article>

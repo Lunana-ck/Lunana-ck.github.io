@@ -1,0 +1,14 @@
+---
+import { tagHref } from '../lib/site';
+
+interface Props {
+  tag: string;
+  count?: number;
+}
+
+const { tag, count } = Astro.props;
+---
+
+<a class="tag-pill" href={tagHref(tag)}>
+  #{tag}{count !== undefined && <span class="tag-count">{count}</span>}
+</a>

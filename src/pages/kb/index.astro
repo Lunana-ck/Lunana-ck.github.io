@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import KbCard from '../../components/KbCard.astro';
+import { getKb, groupKbByCategory } from '../../lib/content';
+
+const kb = await getKb();
+const categories = groupKbByCategory(kb);
+---
+
+<BaseLayout title="AI 知识库" description="按主题整理的 AI 知识条目：大模型基础、RAG 与知识库、Agent 与工作流、数据与评测。">
+  <section class="page-hero">
+    <div class="container">
+      <p class="eyebrow">01 — Knowledge Base</p>
+      <h1>AI 知识库</h1>
+      <p class="lead">按主题沉淀的概念、方法与清单，共 {kb.length} 条知识，持续更新中。</p>
+      <div class="tag-cloud">
+        {
+          categories.map((category, index) => (
+            <a class="tag-pill" href={`#cat-${index}`}>
+              {category.name}
+              <span class="tag-count">{category.count}</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 12px;">
+    <div class="container">
+      {
+        categories.map((category, index) => (
+          <div class="kb-group" id={`cat-${index}`}>
+            <div class="kb-group-title">
+              <h2>{category.name}</h2>
+              <span>{category.count} 条</span>
+            </div>
+            <div class="kb-list">
+              {category.entries.map((entry) => <KbCard entry={entry} />)}
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

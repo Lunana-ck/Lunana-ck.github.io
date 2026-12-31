@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import FilterBar from '../../components/FilterBar.astro';
+import TagPill from '../../components/TagPill.astro';
+import { getPosts, collectTags } from '../../lib/content';
+
+const posts = await getPosts();
+const categories = ['技术分析', '产品分析', '行业观察'];
+const filterOptions = [
+  { label: '全部', value: 'all' },
+  ...categories.map((category) => ({ label: category, value: category })),
+];
+const tags = collectTags(posts).slice(0, 12);
+---
+
+<BaseLayout title="技术与产品分析" description="围绕 AI 技术演进、产品形态与落地实践的分析文章。">
+  <section class="page-hero">
+    <div class="container">
+      <p class="eyebrow">04 — Insights</p>
+      <h1>技术与产品分析</h1>
+      <p class="lead">围绕 AI 技术演进、产品形态与落地实践，输出有判断力的长文分析，共 {posts.length} 篇。</p>
+      <div class="tag-cloud">
+        {tags.map((tag) => <TagPill tag={tag.name} count={tag.count} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 12px;">
+    <div class="container">
+      <FilterBar options={filterOptions} />
+      <div class="grid grid-2">
+        {posts.map((post) => <PostCard post={post} />)}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

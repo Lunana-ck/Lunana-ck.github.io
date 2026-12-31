@@ -1,0 +1,115 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TOC from '../../components/TOC.astro';
+import { render } from 'astro:content';
+import { getProjects } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const { Content, headings } = await render(project);
+const hasLinks = Boolean(project.data.links.github || project.data.links.demo);
+---
+
+<BaseLayout title={project.data.title} description={project.data.summary}>
+  <div class="container detail-layout">
+    <article class="detail-main">
+      <a class="back-link" href="/portfolio/">← 返回作品集</a>
+      <header class="detail-header">
+        <div class="card-meta">
+          <span class="status" data-status={project.data.status}>{project.data.status}</span>
+          {project.data.period && <span>{project.data.period}</span>}
+        </div>
+        <h1>{project.data.title}</h1>
+        <p class="detail-lead">{project.data.summary}</p>
+        {
+          project.data.progress !== undefined && (
+            <div class="progress detail-progress" aria-label={`项目进度 ${project.data.progress}%`}>
+              <div class="progress-head">
+                <span>项目进度</span>
+                <strong>{project.data.progress}%</strong>
+              </div>
+              <div class="progress-track">
+                <span style={`width: ${project.data.progress}%`} />
+              </div>
+            </div>
+          )
+        }
+        {
+          project.data.highlights.length > 0 && (
+            <ul class="highlight-list">
+              {project.data.highlights.map((item) => <li>{item}</li>)}
+            </ul>
+          )
+        }
+        {
+          hasLinks && (
+            <div class="tag-row">
+              {project.data.links.github && (
+                <a class="btn btn-ghost" href={project.data.links.github} target="_blank" rel="noopener noreferrer">
+                  GitHub 仓库
+                </a>
+              )}
+              {project.data.links.demo && (
+                <a class="btn btn-primary" href={project.data.links.demo} target="_blank" rel="noopener noreferrer">
+                  在线体验
+                </a>
+              )}
+            </div>
+          )
+        }
+      </header>
+      <div class="prose"><Content /></div>
+    </article>
+
+    <aside class="detail-aside">
+      <div class="meta-card">
+        <h4>项目信息</h4>
+        {
+          project.data.role && (
+            <dl class="meta-row">
+              <dt>角色</dt>
+              <dd>{project.data.role}</dd>
+            </dl>
+          )
+        }
+        {
+          project.data.period && (
+            <dl class="meta-row">
+              <dt>周期</dt>
+              <dd>{project.data.period}</dd>
+            </dl>
+          )
+        }
+        <dl class="meta-row">
+          <dt>状态</dt>
+          <dd>{project.data.status}</dd>
+        </dl>
+        {
+          project.data.progress !== undefined && (
+            <dl class="meta-row">
+              <dt>进度</dt>
+              <dd>{project.data.progress}%</dd>
+            </dl>
+          )
+        }
+        {
+          project.data.stack.length > 0 && (
+            <dl class="meta-row">
+              <dt>技术栈</dt>
+              <dd>
+                <div class="chip-row">
+                  {project.data.stack.map((item) => <span class="chip">{item}</span>)}
+                </div>
+              </dd>
+            </dl>
+          )
+        }
+      </div>
+      <TOC headings={headings} />
+    </aside>
+  </div>
+</BaseLayout>

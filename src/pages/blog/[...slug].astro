@@ -1,0 +1,76 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TOC from '../../components/TOC.astro';
+import TagPill from '../../components/TagPill.astro';
+import { render } from 'astro:content';
+import { getPosts } from '../../lib/content';
+import { formatDate, readingTime } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const all = await getPosts();
+const index = all.findIndex((item) => item.id === post.id);
+const newer = index > 0 ? all[index - 1] : undefined;
+const older = index < all.length - 1 ? all[index + 1] : undefined;
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <div class="container detail-layout">
+    <article class="detail-main">
+      <a class="back-link" href="/blog/">← 返回分析文章</a>
+      <header class="detail-header">
+        <div class="card-meta">
+          <span class="badge">{post.data.category}</span>
+          <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+          <span>{readingTime(post.body)} 分钟阅读</span>
+        </div>
+        <h1>{post.data.title}</h1>
+        <p class="detail-lead">{post.data.description}</p>
+        <div class="tag-row">
+          {post.data.tags.map((tag) => <TagPill tag={tag} />)}
+        </div>
+      </header>
+      <div class="prose"><Content /></div>
+
+      {
+        (newer || older) && (
+          <nav class="pager" aria-label="上一篇与下一篇">
+            {older ? (
+              <a href={`/blog/${older.id}/`}>
+                <span>← 上一篇</span>
+                <strong>{older.data.title}</strong>
+              </a>
+            ) : (
+              <span />
+            )}
+            {newer ? (
+              <a class="pager-next" href={`/blog/${newer.id}/`}>
+                <span>下一篇 →</span>
+                <strong>{newer.data.title}</strong>
+              </a>
+            ) : (
+              <span />
+            )}
+          </nav>
+        )
+      }
+    </article>
+
+    <aside class="detail-aside">
+      <TOC headings={headings} />
+      <div class="related-card">
+        <h4>继续探索</h4>
+        <ul>
+          <li><a href="/kb/">AI 知识库 · 概念、方法与清单</a></li>
+          <li><a href="/cases/">实战案例 · 完整项目复盘</a></li>
+          <li><a href="/portfolio/">作品集 · 从想法到上线</a></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</BaseLayout>

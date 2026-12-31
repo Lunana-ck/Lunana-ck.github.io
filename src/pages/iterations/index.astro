@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { getProjects, getIterations } from '../../lib/content';
+import { formatDate } from '../../lib/site';
+
+const projects = await getProjects();
+const ongoing = projects.filter(
+  (project) => project.data.status === '进行中' || project.data.status === '持续迭代',
+);
+const iterations = await getIterations();
+---
+
+<BaseLayout title="持续迭代的项目" description="正在持续打磨的项目与每一次迭代日志：做了什么、为什么改、结果如何。">
+  <section class="page-hero">
+    <div class="container">
+      <p class="eyebrow">05 — Iterations</p>
+      <h1>持续迭代的项目</h1>
+      <p class="lead">这里记录正在进行的项目与每一次迭代：做了什么、为什么改、结果如何。项目会持续更新，日志也会持续追加。</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 12px;">
+    <div class="container">
+      <SectionHeading
+        index="A"
+        eyebrow="In Progress"
+        title="正在进行的项目"
+        description="以下项目仍在持续开发与打磨中。"
+        href="/portfolio/"
+        linkLabel="全部作品"
+      />
+      <div class="grid grid-2">
+        {ongoing.map((project, index) => <ProjectCard project={project} index={index} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 0;">
+    <div class="container">
+      <SectionHeading
+        index="B"
+        eyebrow="Changelog"
+        title="迭代日志"
+        description={`按时间倒序记录每一次有意义的改动，共 ${iterations.length} 条。`}
+      />
+      <div class="kb-list">
+        {
+          iterations.map((entry) => (
+            <a class="result-row" href={`/iterations/${entry.id}/`}>
+              <div>
+                <div class="card-meta">
+                  <span class="badge badge-accent">{entry.data.project}</span>
+                  {entry.data.version && <span>{entry.data.version}</span>}
+                  <time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time>
+                </div>
+                <h3>{entry.data.title}</h3>
+                <p>{entry.data.summary}</p>
+              </div>
+              <span class="kb-arrow" aria-hidden="true">→</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>

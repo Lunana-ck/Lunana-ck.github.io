@@ -1,0 +1,25 @@
+{
+  "name": "luna-ai-studio",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "sync": "node scripts/sync-obsidian.mjs",
+    "sync:github": "node scripts/sync-github.mjs",
+    "sync:watch": "node scripts/sync-obsidian.mjs --watch",
+    "agent:index": "node scripts/build-agent-index.mjs",
+    "agent": "node server/agent.mjs",
+    "predev": "node scripts/sync-obsidian.mjs && node scripts/sync-github.mjs && node scripts/build-agent-index.mjs",
+    "dev": "astro dev",
+    "prebuild": "node scripts/sync-obsidian.mjs && node scripts/sync-github.mjs && node scripts/build-agent-index.mjs",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.0",
+    "@astrojs/sitemap": "^3.0.0",
+    "astro": "^5.0.0",
+    "js-yaml": "^4.1.0"
+  }
+}

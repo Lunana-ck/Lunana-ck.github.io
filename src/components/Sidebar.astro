@@ -1,0 +1,68 @@
+---
+import { site } from '../lib/site';
+
+const pathname = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+const year = new Date().getFullYear();
+---
+
+<aside class="sidebar" id="sidebar" aria-label="站点导航">
+  <div class="sidebar-head">
+    <a href="/" class="brand" aria-label={`${site.name} 首页`}>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+      </span>
+      <span class="brand-text">
+        <strong>LUNA</strong>
+        <span>AI STUDIO</span>
+      </span>
+    </a>
+    <button class="icon-btn sidebar-close" type="button" data-sidebar-close aria-label="关闭导航">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+  </div>
+
+  <nav class="side-nav" aria-label="主导航">
+    <p class="side-nav-label">Navigate · 导航</p>
+    {
+      site.nav.map((item, index) => (
+        <a
+          href={item.href}
+          class={isActive(item.href) ? 'side-link active' : 'side-link'}
+          aria-current={isActive(item.href) ? 'page' : undefined}
+        >
+          <span class="side-index">{String(index).padStart(2, '0')}</span>
+          <span class="side-label">{item.label}</span>
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="sidebar-foot">
+    <button class="side-action theme-toggle" type="button" data-theme-toggle>
+      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+      </svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+      </svg>
+      <span>切换深浅色主题</span>
+    </button>
+    <a class="side-action" href="/rss.xml">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 11a9 9 0 0 1 9 9"></path>
+        <path d="M4 4a16 16 0 0 1 16 16"></path>
+        <circle cx="5" cy="19" r="1"></circle>
+      </svg>
+      <span>RSS 订阅</span>
+    </a>
+    <div class="sidebar-foot-links">
+      <a class="btn btn-primary btn-sm" href={`mailto:${site.email}`}>邮件联系</a>
+      <a class="btn btn-ghost btn-sm" href="/about/">关于我</a>
+    </div>
+    <p class="sidebar-note">© {year} LUNA AI STUDIO</p>
+  </div>
+</aside>

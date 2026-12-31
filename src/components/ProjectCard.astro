@@ -1,0 +1,45 @@
+---
+import type { Project } from '../lib/content';
+
+interface Props {
+  project: Project;
+  index?: number;
+}
+
+const { project, index = 0 } = Astro.props;
+const href = `/portfolio/${project.id}/`;
+const meta = [project.data.role, project.data.period].filter(Boolean).join(' · ');
+---
+
+<article class="card project-card" data-filter-item data-tags={project.data.status}>
+  <div class="project-top">
+    <span class="project-index">PRJ-{String(index + 1).padStart(2, '0')}</span>
+    <span class="status" data-status={project.data.status}>{project.data.status}</span>
+  </div>
+  <h3><a href={href}>{project.data.title}</a></h3>
+  <p>{project.data.summary}</p>
+  {
+    project.data.progress !== undefined && (
+      <div class="progress" aria-label={`项目进度 ${project.data.progress}%`}>
+        <div class="progress-head">
+          <span>项目进度</span>
+          <strong>{project.data.progress}%</strong>
+        </div>
+        <div class="progress-track">
+          <span style={`width: ${project.data.progress}%`} />
+        </div>
+      </div>
+    )
+  }
+  {
+    project.data.stack.length > 0 && (
+      <div class="chip-row">
+        {project.data.stack.slice(0, 5).map((item) => <span class="chip">{item}</span>)}
+      </div>
+    )
+  }
+  <div class="card-foot">
+    {meta ? <span class="card-meta">{meta}</span> : <span />}
+    <a class="text-link" href={href}>项目详情 <span aria-hidden="true">→</span></a>
+  </div>
+</article>

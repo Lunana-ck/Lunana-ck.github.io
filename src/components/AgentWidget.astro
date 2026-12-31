@@ -1,0 +1,210 @@
+---
+/**
+ * 站内访客问答助手悬浮组件
+ * 前端只负责对话展示，检索与 DeepSeek 调用由 server/agent.mjs 完成（/api/chat）
+ */
+---
+
+<div class="agent-widget" data-agent-widget>
+  <button
+    class="agent-fab"
+    type="button"
+    data-agent-toggle
+    aria-expanded="false"
+    aria-controls="agent-panel"
+    aria-label="打开站内问答助手"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3Z"></path>
+      <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"></path>
+    </svg>
+    <span>问 LUNA</span>
+  </button>
+
+  <section class="agent-panel" id="agent-panel" data-agent-panel hidden aria-label="站内问答助手">
+    <header class="agent-head">
+      <div class="agent-head-info">
+        <span class="agent-dot" aria-hidden="true"></span>
+        <div>
+          <strong>LUNA 问答助手</strong>
+          <span>基于站内知识库 · DeepSeek 驱动</span>
+        </div>
+      </div>
+      <button class="icon-btn agent-close" type="button" data-agent-close aria-label="关闭问答助手">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"></path>
+        </svg>
+      </button>
+    </header>
+
+    <div class="agent-messages" data-agent-messages aria-live="polite">
+      <div class="agent-msg agent-msg-assistant">
+        <p>你好，我是 LUNA 的站内问答助手。可以问我知识库里的概念方法、实战案例、项目进展，或者站内分析文章的观点。</p>
+      </div>
+    </div>
+
+    <div class="agent-suggestions" data-agent-suggestions>
+      <button type="button">RAG 评估指标有哪些？</button>
+      <button type="button">知识库怎么接入 Obsidian？</button>
+      <button type="button">最近在迭代什么项目？</button>
+    </div>
+
+    <form class="agent-form" data-agent-form>
+      <input
+        type="text"
+        name="question"
+        placeholder="输入你的问题…"
+        autocomplete="off"
+        maxlength="500"
+        data-agent-input
+        aria-label="输入问题"
+      />
+      <button type="submit" class="agent-send" data-agent-send>发送</button>
+    </form>
+  </section>
+</div>
+
+<script>
+  const widget = document.querySelector<HTMLElement>('[data-agent-widget]');
+  if (widget) {
+    const panel = widget.querySelector<HTMLElement>('[data-agent-panel]')!;
+    const toggle = widget.querySelector<HTMLButtonElement>('[data-agent-toggle]')!;
+    const closeBtn = widget.querySelector<HTMLButtonElement>('[data-agent-close]')!;
+    const messagesEl = widget.querySelector<HTMLElement>('[data-agent-messages]')!;
+    const suggestionsEl = widget.querySelector<HTMLElement>('[data-agent-suggestions]')!;
+    const form = widget.querySelector<HTMLFormElement>('[data-agent-form]')!;
+    const input = widget.querySelector<HTMLInputElement>('[data-agent-input]')!;
+    const sendBtn = widget.querySelector<HTMLButtonElement>('[data-agent-send]')!;
+
+    const history: { role: 'user' | 'assistant'; content: string }[] = [];
+    let busy = false;
+
+    const setOpen = (open: boolean) => {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.hidden = open;
+      if (open) input.focus();
+    };
+
+    toggle.addEventListener('click', () => setOpen(true));
+    closeBtn.addEventListener('click', () => setOpen(false));
+
+    const scrollToBottom = () => {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    };
+
+    const escapeHtml = (text: string) =>
+      text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const formatAnswer = (text: string) => {
+      let html = escapeHtml(text);
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      html = html
+        .split('\n')
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed) return '';
+          if (/^[-*]\s+/.test(trimmed)) return `<span class="agent-li">• ${trimmed.replace(/^[-*]\s+/, '')}</span>`;
+          return trimmed;
+        })
+        .join('<br>');
+      return html.replace(/(<br>)+/g, '<br>').replace(/^<br>|<br>$/g, '');
+    };
+
+    const addMessage = (role: 'user' | 'assistant' | 'error', content: string) => {
+      const el = document.createElement('div');
+      el.className = `agent-msg agent-msg-${role}`;
+      el.innerHTML = `<p>${formatAnswer(content)}</p>`;
+      messagesEl.appendChild(el);
+      scrollToBottom();
+      return el;
+    };
+
+    const addSources = (el: HTMLElement, sources: { title: string; url: string; type: string }[]) => {
+      if (!sources?.length) return;
+      const box = document.createElement('div');
+      box.className = 'agent-sources';
+      const label = document.createElement('span');
+      label.className = 'agent-sources-label';
+      label.textContent = '参考来源';
+      box.appendChild(label);
+      sources.forEach((source, index) => {
+        const link = document.createElement('a');
+        link.href = source.url;
+        link.textContent = `[${index + 1}] ${source.title} · ${source.type}`;
+        box.appendChild(link);
+      });
+      el.appendChild(box);
+      scrollToBottom();
+    };
+
+    const ask = async (question: string) => {
+      const text = question.trim();
+      if (!text || busy) return;
+      busy = true;
+      sendBtn.disabled = true;
+      suggestionsEl.hidden = true;
+
+      const payloadHistory = history.slice(-6);
+      addMessage('user', text);
+      history.push({ role: 'user', content: text });
+      input.value = '';
+
+      const loading = document.createElement('div');
+      loading.className = 'agent-msg agent-msg-assistant agent-typing';
+      loading.innerHTML = '<span></span><span></span><span></span>';
+      messagesEl.appendChild(loading);
+      scrollToBottom();
+
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: text, history: payloadHistory }),
+        });
+        const data = await response.json().catch(() => null);
+        loading.remove();
+
+        if (!response.ok || !data?.answer) {
+          const message = data?.message || '问答服务暂时不可用，请稍后再试。';
+          addMessage('error', message);
+          history.pop();
+          return;
+        }
+
+        const answerEl = addMessage('assistant', data.answer);
+        addSources(answerEl, data.sources || []);
+        history.push({ role: 'assistant', content: data.answer });
+      } catch {
+        loading.remove();
+        addMessage('error', '问答服务未连接：请在项目根目录运行 npm run agent，并确认 .env 中已配置 DEEPSEEK_API_KEY。');
+        history.pop();
+      } finally {
+        busy = false;
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      ask(input.value);
+    });
+
+    suggestionsEl.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
+      button.addEventListener('click', () => {
+        input.value = button.textContent || '';
+        ask(input.value);
+      });
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !panel.hidden) setOpen(false);
+    });
+  }
+</script>

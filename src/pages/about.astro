@@ -1,0 +1,101 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../lib/site';
+
+const pillars = [
+  { title: 'AI 知识库', text: '把零散的学习与思考，整理成可检索、可复用的知识条目。', href: '/kb/' },
+  { title: '实战案例', text: '记录真实项目中的目标、方案、结果与复盘，而不只是结论。', href: '/cases/' },
+  { title: '个人作品集', text: '展示从想法到上线的完整作品，以及我在其中的角色与取舍。', href: '/portfolio/' },
+  { title: '技术与产品分析', text: '持续输出对 AI 技术演进与产品形态的观察和判断。', href: '/blog/' },
+];
+
+const skills = [
+  { group: 'AI 工程', items: ['RAG 系统设计', 'Agent 与工作流', 'NL2SQL / 智能问数', 'Prompt 工程', '评测体系'] },
+  { group: '数据与分析', items: ['SQL 分析', '指标体系设计', '经营分析看板', '异常归因', '数据可视化'] },
+  { group: '开发与工具', items: ['Python', 'TypeScript', 'Astro / HTML / CSS', 'Chart.js', 'Git'] },
+];
+
+const timeline = [
+  { time: '2026', title: '搭建 LUNA AI Studio', text: '把分散的知识、案例与作品收拢到同一个个人平台，持续沉淀并对外分享。' },
+  { time: '2026', title: '智能问数 Agent 落地', text: '从 0 到 1 搭建自然语言问数系统，准确率从 62% 提升到 91%。' },
+  { time: '2026', title: '企业级 RAG 知识库', text: '完成文档治理、混合检索与重排全链路，答案可用率达到 86%。' },
+  { time: '持续', title: '技术研究与写作', text: '保持对 AI 技术与产品的观察，把一线经验整理成可复用的方法与文章。' },
+];
+---
+
+<BaseLayout title="关于我" description="关于 LUNA：AI 实践者，关注 AI 工程落地、数据产品与内容表达。">
+  <section class="page-hero">
+    <div class="container">
+      <p class="eyebrow">06 — About</p>
+      <h1>你好，我是 {site.author}。</h1>
+      <p class="lead">AI 实践者，关注 AI 工程落地、数据产品与内容表达。这个平台是我对外分享与长期积累的阵地。</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 12px;">
+    <div class="container">
+      <div class="about-grid">
+        <div>
+          <div class="about-prose">
+            <p>我做这个平台的初衷很简单：把散落在笔记、聊天记录和项目文档里的思考收拢起来，让它们可以被检索、被复用、被看见。</p>
+            <p>这里长期更新四类内容：AI 知识库、技术研究与实战案例、个人作品集，以及技术与产品分析。我希望每一条内容都尽量做到「有来源、有方法、有结果」，而不只是停留在观点。</p>
+            <p>如果你对 AI 落地、数据产品、知识库建设或内容合作感兴趣，欢迎随时联系我。</p>
+          </div>
+
+          <div class="card" style="margin-top: 28px;">
+            <h3>这个平台在做什么</h3>
+            <div class="grid grid-2" style="gap: 14px;">
+              {
+                pillars.map((item) => (
+                  <a href={item.href} class="kb-cat" style="padding: 18px 20px;">
+                    <h3 style="font-size: 16px;">{item.title}</h3>
+                    <p style="font-size: 14px; color: var(--muted); margin-top: 6px;">{item.text}</p>
+                  </a>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h3>技能栈</h3>
+            {
+              skills.map((skill) => (
+                <div class="skill-group">
+                  <h4>{skill.group}</h4>
+                  <div class="chip-row">
+                    {skill.items.map((item) => <span class="chip">{item}</span>)}
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+
+          <div class="card" style="margin-top: 18px;">
+            <h3>时间线</h3>
+            <ul class="timeline">
+              {
+                timeline.map((item) => (
+                  <li>
+                    <time>{item.time}</time>
+                    <strong>{item.title}</strong>
+                    <p>{item.text}</p>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+
+          <div class="card" style="margin-top: 18px;">
+            <h3>联系我</h3>
+            <div class="tag-row">
+              <a class="btn btn-primary" href={`mailto:${site.email}`}>邮件联系</a>
+              <a class="btn btn-ghost" href="/rss.xml">RSS 订阅</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

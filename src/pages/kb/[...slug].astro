@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TOC from '../../components/TOC.astro';
+import TagPill from '../../components/TagPill.astro';
+import { render } from 'astro:content';
+import { getKb } from '../../lib/content';
+import { formatDate } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const entries = await getKb();
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const all = await getKb();
+const related = all
+  .filter((item) => item.data.category === entry.data.category && item.id !== entry.id)
+  .slice(0, 4);
+---
+
+<BaseLayout title={entry.data.title} description={entry.data.description}>
+  <div class="container detail-layout">
+    <article class="detail-main">
+      <a class="back-link" href="/kb/">← 返回知识库</a>
+      <header class="detail-header">
+        <div class="card-meta">
+          <span class="badge">{entry.data.category}</span>
+          <time datetime={entry.data.updatedAt.toISOString()}>更新于 {formatDate(entry.data.updatedAt)}</time>
+        </div>
+        <h1>{entry.data.title}</h1>
+        <p class="detail-lead">{entry.data.description}</p>
+        <div class="tag-row">
+          {entry.data.tags.map((tag) => <TagPill tag={tag} />)}
+        </div>
+      </header>
+      <div class="prose"><Content /></div>
+    </article>
+
+    <aside class="detail-aside">
+      <TOC headings={headings} />
+      {
+        related.length > 0 && (
+          <div class="related-card">
+            <h4>同主题条目</h4>
+            <ul>
+              {related.map((item) => (
+                <li>
+                  <a href={`/kb/${item.id}/`}>{item.data.title}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </aside>
+  </div>
+</BaseLayout>

@@ -1,0 +1,105 @@
+---
+import '../styles/global.css';
+import Sidebar from '../components/Sidebar.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import AgentWidget from '../components/AgentWidget.astro';
+import { site } from '../lib/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const { title, description = site.description, noindex = false } = Astro.props;
+const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · 个人 AI 知识平台`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/rss+xml" title={`${site.name} · 技术与产品分析`} href="/rss.xml" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      (function () {
+        try {
+          var theme = localStorage.getItem('luna-theme');
+          if (theme === 'light' || theme === 'dark') {
+            document.documentElement.setAttribute('data-theme', theme);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="cosmos" aria-hidden="true">
+      <div class="stars"></div>
+      <div class="aurora aurora-a"></div>
+      <div class="aurora aurora-b"></div>
+    </div>
+    <div class="sidebar-backdrop" data-sidebar-close></div>
+    <Sidebar />
+    <div class="app-main">
+      <Header />
+      <main>
+        <slot />
+      </main>
+      <Footer />
+    </div>
+    <AgentWidget />
+    <script>
+      const root = document.documentElement;
+
+      document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+          root.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('luna-theme', next);
+          } catch (e) {}
+        });
+      });
+
+      const body = document.body;
+      const openButtons = document.querySelectorAll<HTMLButtonElement>('[data-sidebar-open]');
+      const closeSidebar = () => {
+        body.classList.remove('sidebar-open');
+        openButtons.forEach((button) => button.setAttribute('aria-expanded', 'false'));
+      };
+
+      openButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          body.classList.add('sidebar-open');
+          button.setAttribute('aria-expanded', 'true');
+        });
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-sidebar-close]').forEach((element) => {
+        element.addEventListener('click', closeSidebar);
+      });
+
+      document.querySelectorAll('.side-nav a').forEach((link) => {
+        link.addEventListener('click', closeSidebar);
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeSidebar();
+      });
+    </script>
+  </body>
+</html>
