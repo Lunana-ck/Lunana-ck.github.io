@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
+import SubNav from '../../components/SubNav.astro';
 import { getProjects, getIterations } from '../../lib/content';
 import { formatDate } from '../../lib/site';
 
@@ -10,14 +11,20 @@ const ongoing = projects.filter(
   (project) => project.data.status === '进行中' || project.data.status === '持续迭代',
 );
 const iterations = await getIterations();
+const subNav = [
+  { label: '作品集', href: '/portfolio/' },
+  { label: '实战案例', href: '/cases/' },
+  { label: '迭代日志', href: '/iterations/' },
+];
 ---
 
 <BaseLayout title="持续迭代的项目" description="正在持续打磨的项目与每一次迭代日志：做了什么、为什么改、结果如何。">
   <section class="page-hero">
     <div class="container">
-      <p class="eyebrow">05 — Iterations</p>
+      <p class="eyebrow">作品 — 迭代日志</p>
       <h1>持续迭代的项目</h1>
       <p class="lead">这里记录正在进行的项目与每一次迭代：做了什么、为什么改、结果如何。项目会持续更新，日志也会持续追加。</p>
+      <SubNav items={subNav} />
     </div>
   </section>
 

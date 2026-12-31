@@ -6,20 +6,16 @@ export const site = {
   author: 'LUNA',
   email: 'hello@luna-ai.studio',
   social: [
-    { label: 'GitHub', href: 'https://github.com/' },
+    { label: 'GitHub', href: 'https://github.com/Lunana-ck' },
     { label: 'RSS 订阅', href: '/rss.xml' },
     { label: '邮件联系', href: 'mailto:hello@luna-ai.studio' },
   ],
   nav: [
-    { label: '首页', short: '首页', href: '/' },
-    { label: '工作台', short: '工作台', href: '/workbench/' },
-    { label: '知识库', short: '知识库', href: '/kb/' },
-    { label: '技术研究与实战案例', short: '实战案例', href: '/cases/' },
-    { label: '个人作品集', short: '作品集', href: '/portfolio/' },
-    { label: '持续迭代的项目', short: '持续迭代', href: '/iterations/' },
-    { label: 'GitHub 技术资讯', short: '技术资讯', href: '/news/' },
-    { label: '技术与产品分析', short: '分析文章', href: '/blog/' },
-    { label: '关于我', short: '关于我', href: '/about/' },
+    { label: '首页', short: '首页', href: '/', match: ['/'] },
+    { label: '工作台', short: '工作台', href: '/workbench/', match: ['/workbench'] },
+    { label: '知识库', short: '知识库', href: '/kb/', match: ['/kb', '/blog', '/news', '/tags'] },
+    { label: '作品', short: '作品', href: '/portfolio/', match: ['/portfolio', '/cases', '/iterations'] },
+    { label: '关于我', short: '关于我', href: '/about/', match: ['/about'] },
   ],
 };
 

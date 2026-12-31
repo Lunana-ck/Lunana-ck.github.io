@@ -3,34 +3,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeading from '../components/SectionHeading.astro';
-import PostCard from '../components/PostCard.astro';
-import CaseCard from '../components/CaseCard.astro';
 import ProjectCard from '../components/ProjectCard.astro';
-import { getPosts, getCases, getProjects, getKb, getIterations, groupKbByCategory } from '../lib/content';
+import { getProjects, getCases, getKb, getIterations } from '../lib/content';
 import { site, formatDate } from '../lib/site';
-import newsData from '../data/github-news.json';
 import digestData from '../data/workbench/digest.json';
 
-const [posts, cases, projects, kb, iterations] = await Promise.all([
-  getPosts(),
-  getCases(),
+const [projects, cases, kb, iterations] = await Promise.all([
   getProjects(),
+  getCases(),
   getKb(),
   getIterations(),
 ]);
 
-const featuredPosts = [...posts]
-  .sort((a, b) => Number(b.data.featured) - Number(a.data.featured))
-  .slice(0, 3);
-const featuredCases = [...cases]
-  .sort((a, b) => Number(b.data.featured) - Number(a.data.featured))
-  .slice(0, 2);
 const featuredProjects = projects.slice(0, 3);
-const latestIterations = iterations.slice(0, 3);
-const kbCategories = groupKbByCategory(kb);
-const latestNews = (newsData.items || []).slice(0, 3);
-
+const latestIteration = iterations[0] || null;
 const latestDigest = (digestData.items || [])[0] || null;
+
 function readPrivateTasks(): { stats: { pending: number; done: number }; items: { text: string; project: string }[] } | null {
   const file = path.join(process.cwd(), 'private', 'workbench', 'tasks.json');
   if (!fs.existsSync(file)) return null;
@@ -42,12 +30,10 @@ function readPrivateTasks(): { stats: { pending: number; done: number }; items: 
   }
 }
 const workbenchTasks = readPrivateTasks();
-const latestIteration = iterations[0] || null;
 
 const stats = [
-  { value: posts.length, label: '分析文章', href: '/blog/' },
-  { value: cases.length, label: '实战案例', href: '/cases/' },
   { value: projects.length, label: '个人作品', href: '/portfolio/' },
+  { value: cases.length, label: '实战案例', href: '/cases/' },
   { value: kb.length, label: '知识条目', href: '/kb/' },
 ];
 ---
@@ -60,11 +46,11 @@ const stats = [
         把 AI 的思考、实践与作品，<br /><span class="gradient-text">沉淀成一座观测站。</span>
       </h1>
       <p class="hero-lead rise rise-3">
-        这里是 {site.author} 的个人 AI 平台：持续整理 AI 知识库，记录技术研究与实战案例，展示个人作品，并输出有价值的技术与产品分析。
+        这里是 {site.author} 的个人 AI 平台：在工作台里收拢每日 AI 资讯、任务与项目进展，把知识、作品与复盘沉淀成可复用的资产。
       </p>
       <div class="hero-actions rise rise-4">
-        <a class="btn btn-primary" href="/kb/">进入知识库 <span aria-hidden="true">→</span></a>
-        <a class="btn btn-ghost" href="/portfolio/">浏览作品集</a>
+        <a class="btn btn-primary" href="/workbench/">进入工作台 <span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="/portfolio/">浏览作品</a>
       </div>
       <div class="hero-stats rise rise-5">
         {
@@ -82,10 +68,10 @@ const stats = [
   <section class="section">
     <div class="container">
       <SectionHeading
-        index="00"
+        index="01"
         eyebrow="Workbench"
-        title="工作台 · 个人 AI 中枢"
-        description="每日 AI 行业摘要、工作任务、邮件与会议总结、知识库、项目进度、每周复盘、目标与收入追踪，收进同一个工作台。"
+        title="工作台概览"
+        description="每日 AI 摘要、任务与会议总结、知识库、项目进度、每周复盘、目标与收入追踪，都在工作台里。"
         href="/workbench/"
         linkLabel="进入工作台"
       />
@@ -153,153 +139,16 @@ const stats = [
   <section class="section">
     <div class="container">
       <SectionHeading
-        index="01"
-        eyebrow="Insights"
-        title="技术与产品分析"
-        description="围绕 AI 技术演进、产品形态与落地实践，输出有判断力的长文分析。"
-        href="/blog/"
-      />
-      <div class="grid grid-3">
-        {featuredPosts.map((post) => <PostCard post={post} />)}
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <SectionHeading
         index="02"
-        eyebrow="Case Studies"
-        title="技术研究与实战案例"
-        description="从真实问题出发，完整复盘目标、方案、结果与踩过的坑。"
-        href="/cases/"
-      />
-      <div class="grid grid-2">
-        {featuredCases.map((entry) => <CaseCard entry={entry} />)}
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <SectionHeading
-        index="03"
-        eyebrow="Portfolio"
-        title="个人作品集"
-        description="从想法到上线的完整项目，记录我在其中承担的角色与关键取舍。"
+        eyebrow="Works"
+        title="作品展示"
+        description="从想法到上线的项目，以及配套的实战复盘与迭代日志。"
         href="/portfolio/"
+        linkLabel="查看全部作品"
       />
       <div class="grid grid-3">
         {featuredProjects.map((project, index) => <ProjectCard project={project} index={index} />)}
       </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <SectionHeading
-        index="04"
-        eyebrow="Iterations"
-        title="持续迭代的项目"
-        description="正在进行的项目与每一次迭代日志：做了什么、为什么改、结果如何。"
-        href="/iterations/"
-      />
-      <div class="kb-list">
-        {
-          latestIterations.map((entry) => (
-            <a class="result-row" href={`/iterations/${entry.id}/`}>
-              <div>
-                <div class="card-meta">
-                  <span class="badge badge-accent">{entry.data.project}</span>
-                  {entry.data.version && <span>{entry.data.version}</span>}
-                  <time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time>
-                </div>
-                <h3>{entry.data.title}</h3>
-                <p>{entry.data.summary}</p>
-              </div>
-              <span class="kb-arrow" aria-hidden="true">→</span>
-            </a>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <SectionHeading
-        index="05"
-        eyebrow="Knowledge Base"
-        title="AI 知识库"
-        description="按主题沉淀的概念、方法与清单，持续更新，随时可查。"
-        href="/kb/"
-      />
-      <div class="kb-cats">
-        {
-          kbCategories.map((category, categoryIndex) => (
-            <div class="kb-cat">
-              <div class="kb-cat-head">
-                <h3>{category.name}</h3>
-                <span class="kb-cat-count">{category.count} 条</span>
-              </div>
-              <ul>
-                {category.entries.slice(0, 3).map((entry) => (
-                  <li>
-                    <a href={`/kb/${entry.id}/`}>
-                      <span>{entry.data.title}</span>
-                      <span aria-hidden="true">→</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              {category.count > 3 && (
-                <a class="text-link kb-cat-more" href={`/kb/#cat-${categoryIndex}`}>
-                  查看全部 {category.count} 条 <span aria-hidden="true">→</span>
-                </a>
-              )}
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <SectionHeading
-        index="06"
-        eyebrow="GitHub Radar"
-        title="GitHub 技术资讯"
-        description="自动追踪 GitHub 上 AI 领域近期活跃的高星开源项目，持续关注最新技术动态。"
-        href="/news/"
-      />
-      {
-        latestNews.length > 0 ? (
-          <div class="grid grid-3">
-            {latestNews.map((item: any) => (
-              <article class="card">
-                <div class="card-meta">
-                  <span class="badge">{item.category}</span>
-                  {item.language && <span>{item.language}</span>}
-                  <span>★ {item.stars >= 1000 ? `${(item.stars / 1000).toFixed(1)}k` : item.stars}</span>
-                </div>
-                <h3>
-                  <a href={item.url} target="_blank" rel="noopener noreferrer">{item.fullName}</a>
-                </h3>
-                <p>{item.description || '暂无项目描述'}</p>
-                <div class="card-foot">
-                  <span class="card-meta">更新于 {formatDate(new Date(item.updatedAt))}</span>
-                  <a class="text-link" href={item.url} target="_blank" rel="noopener noreferrer">
-                    查看仓库 <span aria-hidden="true">↗</span>
-                  </a>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p class="section-desc">暂无资讯数据，运行 npm run sync:github 后即可看到最新动态。</p>
-        )
-      }
     </div>
   </section>
 

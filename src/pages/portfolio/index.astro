@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 import FilterBar from '../../components/FilterBar.astro';
+import SubNav from '../../components/SubNav.astro';
 import { getProjects } from '../../lib/content';
 
 const projects = await getProjects();
@@ -10,14 +11,20 @@ const filterOptions = [
   { label: '全部', value: 'all' },
   ...statuses.map((status) => ({ label: status, value: status })),
 ];
+const subNav = [
+  { label: '作品集', href: '/portfolio/' },
+  { label: '实战案例', href: '/cases/' },
+  { label: '迭代日志', href: '/iterations/' },
+];
 ---
 
 <BaseLayout title="个人作品集" description="LUNA 的个人作品集：从想法到上线的完整项目，包含正在进行中的项目。">
   <section class="page-hero">
     <div class="container">
-      <p class="eyebrow">03 — Portfolio</p>
+      <p class="eyebrow">作品 — Portfolio</p>
       <h1>个人作品集</h1>
       <p class="lead">从想法到上线的完整项目，包括正在进行的项目；记录我在其中承担的角色、技术取舍与关键成果。</p>
+      <SubNav items={subNav} />
     </div>
   </section>
 

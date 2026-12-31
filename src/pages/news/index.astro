@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import FilterBar from '../../components/FilterBar.astro';
+import SubNav from '../../components/SubNav.astro';
 import { formatDate } from '../../lib/site';
 import newsData from '../../data/github-news.json';
 
@@ -28,6 +29,11 @@ const filterOptions = [
     value: category,
   })),
 ];
+const subNav = [
+  { label: '知识库', href: '/kb/' },
+  { label: '分析文章', href: '/blog/' },
+  { label: 'GitHub 技术资讯', href: '/news/' },
+];
 
 function formatStars(count: number): string {
   return count >= 1000 ? `${(count / 1000).toFixed(1)}k` : String(count);
@@ -40,11 +46,12 @@ function formatStars(count: number): string {
 >
   <section class="page-hero">
     <div class="container">
-      <p class="eyebrow">GitHub Radar — 自动追踪</p>
+      <p class="eyebrow">知识库 — GitHub 技术资讯</p>
       <h1>GitHub 技术资讯</h1>
       <p class="lead">
         自动追踪 GitHub 上 AI 领域近期活跃的高星开源项目，覆盖 LLM、AI Agent、RAG、MCP 等方向，持续关注最新技术动态。
       </p>
+      <SubNav items={subNav} />
       <div class="page-meta">
         <span class="badge badge-accent">{items.length} 个仓库</span>
         <span class="badge">{categories.length} 个方向</span>

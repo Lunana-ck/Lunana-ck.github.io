@@ -1,0 +1,19 @@
+---
+interface Props {
+  items: { label: string; href: string }[];
+}
+
+const { items } = Astro.props;
+const pathname = Astro.url.pathname;
+const isActive = (href: string) => pathname === href || pathname.startsWith(href);
+---
+
+<nav class="sub-nav" aria-label="子栏目">
+  {
+    items.map((item) => (
+      <a href={item.href} class={isActive(item.href) ? 'sub-link active' : 'sub-link'} aria-current={isActive(item.href) ? 'page' : undefined}>
+        {item.label}
+      </a>
+    ))
+  }
+</nav>

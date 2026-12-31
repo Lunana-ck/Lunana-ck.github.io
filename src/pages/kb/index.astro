@@ -1,18 +1,25 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import KbCard from '../../components/KbCard.astro';
+import SubNav from '../../components/SubNav.astro';
 import { getKb, groupKbByCategory } from '../../lib/content';
 
 const kb = await getKb();
 const categories = groupKbByCategory(kb);
+const subNav = [
+  { label: '知识库', href: '/kb/' },
+  { label: '分析文章', href: '/blog/' },
+  { label: 'GitHub 技术资讯', href: '/news/' },
+];
 ---
 
 <BaseLayout title="AI 知识库" description="按主题整理的 AI 知识条目：大模型基础、RAG 与知识库、Agent 与工作流、数据与评测。">
   <section class="page-hero">
     <div class="container">
-      <p class="eyebrow">01 — Knowledge Base</p>
+      <p class="eyebrow">知识库 — Knowledge Base</p>
       <h1>AI 知识库</h1>
       <p class="lead">按主题沉淀的概念、方法与清单，共 {kb.length} 条知识，持续更新中。</p>
+      <SubNav items={subNav} />
       <div class="tag-cloud">
         {
           categories.map((category, index) => (
