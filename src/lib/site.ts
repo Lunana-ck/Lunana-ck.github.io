@@ -12,6 +12,7 @@ export const site = {
   ],
   nav: [
     { label: '首页', short: '首页', href: '/' },
+    { label: '工作台', short: '工作台', href: '/workbench/' },
     { label: '知识库', short: '知识库', href: '/kb/' },
     { label: '技术研究与实战案例', short: '实战案例', href: '/cases/' },
     { label: '个人作品集', short: '作品集', href: '/portfolio/' },

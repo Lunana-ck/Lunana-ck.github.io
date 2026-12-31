@@ -1,0 +1,760 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FilterBar from '../../components/FilterBar.astro';
+import { formatDate } from '../../lib/site';
+import { WORKBENCH_SECTIONS, readPrivateWorkbench } from '../../lib/workbench';
+
+export function getStaticPaths() {
+  const sectionFiles: Record<string, string> = {
+    tasks: 'tasks.json',
+    meetings: 'meetings.json',
+    mail: 'inbox.json',
+    weekly: 'weekly.json',
+    goals: 'goals.json',
+  };
+  const paths: { params: { section: string }; props: { section: string; meta: (typeof WORKBENCH_SECTIONS)[string]; data: any } }[] = [];
+  for (const [section, meta] of Object.entries(WORKBENCH_SECTIONS)) {
+    const data = readPrivateWorkbench(sectionFiles[section]);
+    if (!data) continue;
+    paths.push({ params: { section }, props: { section, meta, data } });
+  }
+  return paths;
+}
+
+const { section, meta, data } = Astro.props;
+const updatedAt = data.updatedAt ? new Date(data.updatedAt) : null;
+
+const taskItems = (data.items || []) as {
+  id: string;
+  text: string;
+  done: boolean;
+  date: string;
+  source: string;
+  project: string;
+  category: string;
+}[];
+const pendingTasks = taskItems.filter((item) => !item.done);
+const doneTasks = taskItems.filter((item) => item.done);
+
+const meetingItems = (data.items || []) as {
+  id: string;
+  title: string;
+  date: string;
+  project: string;
+  participants: string[];
+  summary: string;
+  actionItems: { text: string; done: boolean }[];
+  content: string;
+  source: string;
+}[];
+
+const inboxItems = (data.items || []) as {
+  id: string;
+  type: string;
+  typeLabel: string;
+  title: string;
+  date: string;
+  source: string;
+  summary: string;
+  actionItems: { text: string; done: boolean }[];
+  content: string;
+}[];
+const inboxTypes = [...new Set(inboxItems.map((item) => item.type))];
+const inboxFilterOptions = [
+  { label: `全部 ${inboxItems.length}`, value: 'all' },
+  ...inboxTypes.map((type) => ({
+    label: `${inboxItems.find((item) => item.type === type)?.typeLabel || type} ${inboxItems.filter((item) => item.type === type).length}`,
+    value: type,
+  })),
+];
+
+const taskFilterOptions = [
+  { label: `待办 ${pendingTasks.length}`, value: 'pending' },
+  { label: `已完成 ${doneTasks.length}`, value: 'done' },
+  { label: `全部 ${taskItems.length}`, value: 'all' },
+];
+
+const weeks = (data.weeks || []) as {
+  week: string;
+  range: string;
+  stats: { tasksDone: number; tasksPending: number; meetings: number; iterations: number; reports: number };
+  autoSummary: string;
+  highlights: string[];
+  nextWeek: string[];
+  report: { title: string; text: string } | null;
+}[];
+
+const goals = (data.goals || []) as { title: string; progress: number; due: string; done: boolean }[];
+const income = (data.income || {
+  total: 0,
+  thisMonth: 0,
+  thisMonthLabel: '',
+  bySource: {},
+  months: [],
+  records: [],
+}) as {
+  total: number;
+  thisMonth: number;
+  thisMonthLabel: string;
+  bySource: Record<string, number>;
+  months: { month: string; amount: number }[];
+  records: { date: string; source: string; amount: number; note: string }[];
+};
+const incomeSources = Object.entries(income.bySource || {}).sort((a, b) => b[1] - a[1]);
+const maxMonthAmount = Math.max(1, ...(income.months || []).map((item) => item.amount));
+const money = (value: number) => `¥${Number(value || 0).toLocaleString('zh-CN')}`;
+---
+
+<BaseLayout title={meta.title} description={meta.description} noindex>
+  <section class="page-hero">
+    <div class="container">
+      <a class="back-link" href="/workbench/">← 返回工作台</a>
+      <p class="eyebrow">{meta.eyebrow}</p>
+      <h1>{meta.title}</h1>
+      <p class="lead">{meta.lead}</p>
+      <div class="page-meta">
+        <span class="badge badge-accent">本地私有 · 不进入公开仓库</span>
+        {updatedAt && <span class="badge">同步于 {formatDate(updatedAt)}</span>}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 12px;">
+    <div class="container">
+      {
+        section === 'tasks' && (
+          <>
+            <div class="wb-stats">
+              <div class="wb-stat"><strong>{pendingTasks.length}</strong><span>待办</span></div>
+              <div class="wb-stat"><strong>{doneTasks.length}</strong><span>已完成</span></div>
+              <div class="wb-stat"><strong>{taskItems.length}</strong><span>全部任务</span></div>
+            </div>
+            <FilterBar options={taskFilterOptions} />
+            <div class="wb-task-groups">
+              {[
+                { label: '待办事项', items: pendingTasks, done: false },
+                { label: '已完成', items: doneTasks, done: true },
+              ].map((group) => (
+                <div class="wb-group">
+                  <h2 class="wb-group-title">{group.label} <span>{group.items.length}</span></h2>
+                  {group.items.length === 0 ? (
+                    <p class="wb-muted">暂无</p>
+                  ) : (
+                    <div class="kb-list">
+                      {group.items.map((task) => (
+                        <div class="result-row wb-row" data-filter-item data-tags={group.done ? 'done' : 'pending'}>
+                          <div class="wb-row-main">
+                            <span class={group.done ? 'wb-check wb-check-done' : 'wb-check'} aria-hidden="true" />
+                            <div>
+                              <h3 class={group.done ? 'wb-task-done' : ''}>{task.text}</h3>
+                              <div class="card-meta">
+                                {task.project && <span class="badge">{task.project}</span>}
+                                {task.category && <span>{task.category}</span>}
+                                {task.date && <time datetime={task.date}>{task.date}</time>}
+                                {task.source && <span>{task.source}</span>}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p class="wb-hint">任务来自 Obsidian 的 Daily Worklogs、_Meetings 与项目根笔记中的待办小节（<code>- [ ]</code> / <code>- [x]</code>）。</p>
+          </>
+        )
+      }
+
+      {
+        section === 'meetings' && (
+          <>
+            {meetingItems.length === 0 ? (
+              <p class="wb-muted">暂无会议记录。在 Obsidian 的 <code>_Meetings/</code> 中新建会议笔记后重新同步。</p>
+            ) : (
+              <div class="grid grid-2">
+                {meetingItems.map((meeting) => (
+                  <article class="card wb-card">
+                    <div class="card-meta">
+                      {meeting.date && <span class="badge badge-accent">{meeting.date}</span>}
+                      {meeting.project && <span class="badge">{meeting.project}</span>}
+                    </div>
+                    <h3>{meeting.title}</h3>
+                    {meeting.participants.length > 0 && (
+                      <div class="chip-row">
+                        {meeting.participants.map((person) => <span class="chip">{person}</span>)}
+                      </div>
+                    )}
+                    {meeting.summary ? (
+                      <p>{meeting.summary}</p>
+                    ) : (
+                      <p class="wb-muted">尚未提炼摘要：在会议笔记中补充「需求结论 / 要点记录」，或配置 DEEPSEEK_API_KEY 后重新同步自动生成。</p>
+                    )}
+                    {meeting.actionItems.length > 0 && (
+                      <div class="wb-actions">
+                        <span class="wb-subtitle">待办</span>
+                        <ul class="wb-list">
+                          {meeting.actionItems.map((item) => (
+                            <li>
+                              <span class={item.done ? 'wb-check wb-check-done' : 'wb-check'} aria-hidden="true" />
+                              <span>{item.text}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {meeting.content && (
+                      <details class="wb-details">
+                        <summary>查看原始记录</summary>
+                        <p>{meeting.content}</p>
+                      </details>
+                    )}
+                    <div class="card-foot">
+                      <span class="card-meta">{meeting.source}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
+        )
+      }
+
+      {
+        section === 'mail' && (
+          <>
+            {inboxItems.length === 0 ? (
+              <div class="wb-empty">
+                <h3>inbox 里还没有内容</h3>
+                <p>
+                  把邮件、企微消息、Cursor 会话记录保存为 .md / .txt 文件，放进
+                  <code>private/workbench/inbox/</code>，再运行 <code>npm run sync:workbench</code> 即可生成摘要。
+                </p>
+              </div>
+            ) : (
+              <>
+                <FilterBar options={inboxFilterOptions} />
+                <div class="grid grid-2">
+                  {inboxItems.map((item) => (
+                    <article class="card wb-card" data-filter-item data-tags={item.type}>
+                      <div class="card-meta">
+                        <span class="badge badge-accent">{item.typeLabel}</span>
+                        {item.date && <span>{item.date}</span>}
+                        {item.source && <span>{item.source}</span>}
+                      </div>
+                      <h3>{item.title}</h3>
+                      <p>{item.summary}</p>
+                      {item.actionItems.length > 0 && (
+                        <div class="wb-actions">
+                          <span class="wb-subtitle">待跟进</span>
+                          <ul class="wb-list">
+                            {item.actionItems.map((action) => (
+                              <li>
+                                <span class="wb-check" aria-hidden="true" />
+                                <span>{action.text}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {item.content && (
+                        <details class="wb-details">
+                          <summary>查看原文</summary>
+                          <p>{item.content}</p>
+                        </details>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )
+      }
+
+      {
+        section === 'weekly' && (
+          <div class="wb-weeks">
+            {weeks.map((week) => (
+              <article class="card wb-card wb-week">
+                <div class="wb-week-head">
+                  <div>
+                    <div class="card-meta">
+                      <span class="badge badge-accent">{week.week}</span>
+                      <span>{week.range}</span>
+                    </div>
+                    <h3>周复盘</h3>
+                  </div>
+                  <div class="wb-week-stats">
+                    <span><strong>{week.stats.tasksDone}</strong> 完成</span>
+                    <span><strong>{week.stats.tasksPending}</strong> 待办</span>
+                    <span><strong>{week.stats.iterations}</strong> 迭代</span>
+                    <span><strong>{week.stats.meetings}</strong> 会议</span>
+                  </div>
+                </div>
+                <p class="wb-summary">{week.autoSummary}</p>
+                <div class="grid grid-2">
+                  <div class="wb-actions">
+                    <span class="wb-subtitle">本周亮点</span>
+                    {week.highlights.length > 0 ? (
+                      <ul class="highlight-list">
+                        {week.highlights.map((item) => <li>{item}</li>)}
+                      </ul>
+                    ) : (
+                      <p class="wb-muted">暂无</p>
+                    )}
+                  </div>
+                  <div class="wb-actions">
+                    <span class="wb-subtitle">下周计划</span>
+                    {week.nextWeek.length > 0 ? (
+                      <ul class="wb-list">
+                        {week.nextWeek.map((item) => (
+                          <li>
+                            <span class="wb-check" aria-hidden="true" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p class="wb-muted">暂无</p>
+                    )}
+                  </div>
+                </div>
+                {week.report && (
+                  <details class="wb-details">
+                    <summary>周报原文：{week.report.title}</summary>
+                    <p>{week.report.text}</p>
+                  </details>
+                )}
+              </article>
+            ))}
+          </div>
+        )
+      }
+
+      {
+        section === 'goals' && (
+          <>
+            <div class="wb-stats">
+              <div class="wb-stat"><strong>{goals.length}</strong><span>目标</span></div>
+              <div class="wb-stat"><strong>{money(income.thisMonth)}</strong><span>{income.thisMonthLabel} 收入</span></div>
+              <div class="wb-stat"><strong>{money(income.total)}</strong><span>累计收入</span></div>
+            </div>
+
+            <div class="wb-group">
+              <h2 class="wb-group-title">目标进度 <span>{goals.length}</span></h2>
+              {goals.length === 0 ? (
+                <p class="wb-muted">
+                  还没有目标。编辑 <code>private/workbench/goals.md</code>，按
+                  <code>- [ ] 目标名称 | 进度 40% | 截止 2026-12-31</code> 的格式添加后重新同步。
+                </p>
+              ) : (
+                <div class="grid grid-2">
+                  {goals.map((goal) => (
+                    <article class="card wb-card">
+                      <div class="wb-module-head">
+                        <h3>{goal.title}</h3>
+                        <span class="badge badge-accent">{goal.progress}%</span>
+                      </div>
+                      <div class="progress-track"><span style={`width: ${goal.progress}%`} /></div>
+                      <div class="card-meta">
+                        {goal.due && <span>截止 {goal.due}</span>}
+                        <span>{goal.done || goal.progress >= 100 ? '已完成' : '进行中'}</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div class="wb-group">
+              <h2 class="wb-group-title">收入追踪 <span>{income.records.length} 条记录</span></h2>
+              {income.records.length === 0 ? (
+                <p class="wb-muted">
+                  暂无收入记录。在 <code>private/workbench/goals.md</code> 的「收入」小节用表格记录：
+                  <code>| 日期 | 来源 | 金额 | 备注 |</code>。
+                </p>
+              ) : (
+                <>
+                  <div class="grid grid-2 wb-income">
+                    <article class="card wb-card">
+                      <h3>按来源</h3>
+                      <ul class="wb-income-list">
+                        {incomeSources.map(([source, amount]) => (
+                          <li>
+                            <div class="wb-goal-head">
+                              <span>{source}</span>
+                              <strong>{money(amount)}</strong>
+                            </div>
+                            <div class="progress-track">
+                              <span style={`width: ${Math.round((amount / Math.max(1, income.total)) * 100)}%`} />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </article>
+                    <article class="card wb-card">
+                      <h3>按月份</h3>
+                      <ul class="wb-income-list">
+                        {income.months.map((item) => (
+                          <li>
+                            <div class="wb-goal-head">
+                              <span>{item.month}</span>
+                              <strong>{money(item.amount)}</strong>
+                            </div>
+                            <div class="progress-track">
+                              <span style={`width: ${Math.round((item.amount / maxMonthAmount) * 100)}%`} />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </article>
+                  </div>
+                  <div class="wb-table-wrap">
+                    <table class="wb-table">
+                      <thead>
+                        <tr><th>日期</th><th>来源</th><th>金额</th><th>备注</th></tr>
+                      </thead>
+                      <tbody>
+                        {income.records.map((record) => (
+                          <tr>
+                            <td>{record.date}</td>
+                            <td>{record.source}</td>
+                            <td class="wb-amount">{money(record.amount)}</td>
+                            <td>{record.note}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .wb-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 26px;
+  }
+
+  .wb-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 16px 18px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .wb-stat strong {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .wb-stat span {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .wb-task-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
+  }
+
+  .wb-group {
+    margin-bottom: 34px;
+  }
+
+  .wb-group-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    margin-bottom: 14px;
+  }
+
+  .wb-group-title span {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .wb-row {
+    align-items: flex-start;
+  }
+
+  .wb-row-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .wb-row h3 {
+    margin: 0 0 6px;
+    font-size: 15.5px;
+  }
+
+  .wb-task-done {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  .wb-check {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 4px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+  }
+
+  .wb-check-done {
+    border-color: var(--accent-2);
+    background: color-mix(in srgb, var(--accent-2) 35%, transparent);
+  }
+
+  .wb-card {
+    gap: 12px;
+  }
+
+  .wb-card > p {
+    font-size: 14px;
+    color: var(--text-soft);
+    line-height: 1.7;
+  }
+
+  .wb-card h3 {
+    font-size: 17px;
+  }
+
+  .wb-subtitle {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .wb-actions {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wb-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .wb-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13.8px;
+    color: var(--text-soft);
+    line-height: 1.55;
+  }
+
+  .wb-details {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .wb-details summary {
+    cursor: pointer;
+    color: var(--accent-2);
+    font-size: 13px;
+    list-style: none;
+  }
+
+  .wb-details summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .wb-details p {
+    margin-top: 10px;
+    line-height: 1.75;
+    color: var(--text-soft);
+  }
+
+  .wb-weeks {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .wb-week-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .wb-week-head h3 {
+    margin-top: 8px;
+  }
+
+  .wb-week-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .wb-week-stats strong {
+    font-family: var(--font-mono);
+    color: var(--accent-2);
+    font-size: 14px;
+  }
+
+  .wb-summary {
+    font-size: 15px;
+    color: var(--text-soft);
+    line-height: 1.75;
+  }
+
+  .wb-module-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .wb-income {
+    margin-bottom: 18px;
+  }
+
+  .wb-income-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .wb-goal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 13.8px;
+    color: var(--text-soft);
+    margin-bottom: 6px;
+  }
+
+  .wb-goal-head strong {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent-2);
+  }
+
+  .wb-table-wrap {
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .wb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  .wb-table th,
+  .wb-table td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .wb-table th {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .wb-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .wb-amount {
+    font-family: var(--font-mono);
+    color: var(--accent-2);
+  }
+
+  .wb-muted {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .wb-hint {
+    margin-top: 26px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .wb-muted code,
+  .wb-hint code,
+  .wb-empty code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--surface-strong);
+    border: 1px solid var(--border);
+    color: var(--accent-2);
+  }
+
+  .wb-empty {
+    padding: 36px 24px;
+    text-align: center;
+    border-radius: var(--radius);
+    border: 1px dashed var(--border-strong);
+    background: var(--surface);
+    color: var(--muted);
+  }
+
+  .wb-empty h3 {
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  @media (max-width: 640px) {
+    .wb-stats {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

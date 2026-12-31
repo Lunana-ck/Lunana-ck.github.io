@@ -1,0 +1,513 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { getKb, getProjects, getIterations } from '../../lib/content';
+import { formatDate } from '../../lib/site';
+import digestData from '../../data/workbench/digest.json';
+import activityData from '../../data/workbench/activity.json';
+
+const PRIVATE_DIR = path.join(process.cwd(), 'private', 'workbench');
+function readPrivate<T>(name: string): T | null {
+  const file = path.join(PRIVATE_DIR, name);
+  if (!fs.existsSync(file)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
+  } catch {
+    return null;
+  }
+}
+
+interface DigestEntry {
+  date: string;
+  title: string;
+  overview: string;
+  highlights: string[];
+  items: { title: string; url: string; source: string; category: string; summary: string }[];
+}
+interface TaskItem {
+  id: string;
+  text: string;
+  done: boolean;
+  date: string;
+  project: string;
+  source: string;
+  category: string;
+}
+interface MeetingItem {
+  id: string;
+  title: string;
+  date: string;
+  project: string;
+  summary: string;
+}
+interface InboxItem {
+  id: string;
+  type: string;
+  typeLabel: string;
+  title: string;
+  date: string;
+  summary: string;
+}
+interface WeeklyData {
+  weeks: { week: string; range: string; autoSummary: string; stats: Record<string, number> }[];
+}
+interface GoalsData {
+  goals: { title: string; progress: number; due: string; done: boolean }[];
+  income: { total: number; thisMonth: number; thisMonthLabel: string; records: unknown[] };
+}
+
+const digests = (digestData.items || []) as DigestEntry[];
+const latestDigest = digests[0] || null;
+const activity = (activityData.items || []) as { repo: string; summary: string; date: string; url: string }[];
+
+const tasks = readPrivate<{ stats: { total: number; pending: number; done: number }; items: TaskItem[] }>('tasks.json');
+const meetings = readPrivate<{ items: MeetingItem[] }>('meetings.json');
+const inbox = readPrivate<{ items: InboxItem[] }>('inbox.json');
+const weekly = readPrivate<WeeklyData>('weekly.json');
+const goals = readPrivate<GoalsData>('goals.json');
+
+const [kb, projects, iterations] = await Promise.all([getKb(), getProjects(), getIterations()]);
+const pendingTasks = (tasks?.items || []).filter((item) => !item.done).slice(0, 5);
+const latestMeetings = (meetings?.items || []).slice(0, 3);
+const inboxItems = (inbox?.items || []).slice(0, 4);
+const latestWeek = weekly?.weeks?.[0] || null;
+const activeProjects = projects.filter((project) => project.data.status !== '归档').slice(0, 4);
+const latestIterations = iterations.slice(0, 3);
+const privateReady = Boolean(tasks || meetings || inbox || weekly || goals);
+const hasPrivateModule = Boolean(tasks || meetings || inbox || weekly || goals);
+---
+
+<BaseLayout
+  title="工作台"
+  description="LUNA 的个人 AI 工作台：每日 AI 行业摘要、工作任务整理、邮件与会议总结、个人知识库、项目进度跟踪、每周复盘、目标与收入追踪。"
+>
+  <section class="page-hero">
+    <div class="container">
+      <p class="eyebrow">Workbench — Personal OS</p>
+      <h1>工作台</h1>
+      <p class="lead">
+        把每日 AI 资讯、工作任务、邮件与会议、知识库、项目进度、每周复盘和目标收入收进同一个工作台，让输入变成可执行的下一步。
+      </p>
+      <div class="page-meta">
+        <span class="badge badge-accent">每日 AI 摘要 {digests.length} 期</span>
+        <span class="badge">知识库 {kb.length} 条</span>
+        <span class="badge">项目 {projects.length} 个</span>
+        {
+          privateReady ? (
+            <span class="badge badge-accent">本地私有模块已接入</span>
+          ) : (
+            <span class="badge">私有模块仅本地可见</span>
+          )
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 12px;">
+    <div class="container">
+      <SectionHeading
+        index="01"
+        eyebrow="Daily AI Digest"
+        title="每日 AI 行业摘要"
+        description="每天自动聚合 GitHub 高星项目与社区动态，提炼成一份可快速读完的行业摘要。"
+        href="/workbench/digest/"
+        linkLabel="查看历史摘要"
+      />
+      {
+        latestDigest ? (
+          <article class="card wb-digest">
+            <div class="card-meta">
+              <span class="badge badge-accent">{latestDigest.date}</span>
+              <span>{latestDigest.items.length} 条动态</span>
+            </div>
+            <p class="wb-digest-overview">{latestDigest.overview}</p>
+            {latestDigest.highlights.length > 0 && (
+              <ul class="highlight-list">
+                {latestDigest.highlights.map((item) => <li>{item}</li>)}
+              </ul>
+            )}
+            <div class="card-foot">
+              <span class="card-meta">自动生成 · GitHub / 社区动态</span>
+              <a class="text-link" href="/workbench/digest/">阅读今日摘要 <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        ) : (
+          <div class="wb-empty">
+            <p>暂无摘要，运行 <code>npm run sync:workbench</code> 生成今日 AI 行业摘要。</p>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeading
+        index="02"
+        eyebrow="Modules"
+        title="工作台模块"
+        description="覆盖任务、邮件会议、周复盘、目标收入、知识库与项目进度；涉及隐私的模块只在本地展示，不会提交到公网。"
+      />
+      <div class="grid grid-2">
+        <article class="card wb-module">
+          <div class="wb-module-head">
+            <h3>工作任务整理</h3>
+            {tasks ? <span class="badge badge-accent">待办 {tasks.stats.pending}</span> : <span class="badge">本地私有</span>}
+          </div>
+          {
+            tasks ? (
+              <>
+                <div class="card-meta">
+                  <span>共 {tasks.stats.total} 项</span>
+                  <span>已完成 {tasks.stats.done}</span>
+                </div>
+                {pendingTasks.length > 0 ? (
+                  <ul class="wb-list">
+                    {pendingTasks.map((task) => (
+                      <li>
+                        <span class="wb-check" aria-hidden="true" />
+                        <span>{task.text}</span>
+                        {task.project && <span class="chip">{task.project}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>暂无待办，全部任务已完成。</p>
+                )}
+                <div class="card-foot">
+                  <span class="card-meta">来自 Obsidian 日志与项目笔记</span>
+                  <a class="text-link" href="/workbench/tasks/">查看全部任务 <span aria-hidden="true">→</span></a>
+                </div>
+              </>
+            ) : (
+              <p class="wb-lock">在本地运行 <code>npm run sync:workbench</code> 后，这里会显示从 Obsidian 整理出的任务清单。</p>
+            )
+          }
+        </article>
+
+        <article class="card wb-module">
+          <div class="wb-module-head">
+            <h3>邮件与会议总结</h3>
+            {meetings || inbox ? <span class="badge badge-accent">已接入</span> : <span class="badge">本地私有</span>}
+          </div>
+          {
+            meetings || inbox ? (
+              <>
+                <div class="card-meta">
+                  <span>会议 {meetings?.items.length ?? 0} 场</span>
+                  <span>邮件/企微/Cursor {inbox?.items.length ?? 0} 条</span>
+                </div>
+                <ul class="wb-list">
+                  {latestMeetings.map((meeting) => (
+                    <li>
+                      <span class="wb-check wb-check-doc" aria-hidden="true" />
+                      <span>{meeting.title}</span>
+                      <span class="chip">{meeting.project || '会议'}</span>
+                    </li>
+                  ))}
+                  {latestMeetings.length === 0 && inboxItems.map((item) => (
+                    <li>
+                      <span class="wb-check wb-check-doc" aria-hidden="true" />
+                      <span>{item.title}</span>
+                      <span class="chip">{item.typeLabel}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div class="card-foot">
+                  <span class="card-meta">Obsidian 会议 + inbox 投递</span>
+                  <span class="wb-links">
+                    {meetings && <a class="text-link" href="/workbench/meetings/">会议 <span aria-hidden="true">→</span></a>}
+                    {inbox && <a class="text-link" href="/workbench/mail/">邮件/企微 <span aria-hidden="true">→</span></a>}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <p class="wb-lock">把邮件、企微、Cursor 记录放进 <code>private/workbench/inbox/</code>，会议笔记放在 Obsidian 的 <code>_Meetings/</code>，同步后自动生成摘要。</p>
+            )
+          }
+        </article>
+
+        <article class="card wb-module">
+          <div class="wb-module-head">
+            <h3>每周复盘</h3>
+            {latestWeek ? <span class="badge badge-accent">{latestWeek.week}</span> : <span class="badge">本地私有</span>}
+          </div>
+          {
+            latestWeek ? (
+              <>
+                <div class="card-meta">
+                  <span>{latestWeek.range}</span>
+                  <span>迭代 {latestWeek.stats.iterations ?? 0}</span>
+                  <span>会议 {latestWeek.stats.meetings ?? 0}</span>
+                </div>
+                <p>{latestWeek.autoSummary}</p>
+                <div class="card-foot">
+                  <span class="card-meta">自动汇总任务 / 迭代 / 会议 / 周报</span>
+                  <a class="text-link" href="/workbench/weekly/">查看复盘 <span aria-hidden="true">→</span></a>
+                </div>
+              </>
+            ) : (
+              <p class="wb-lock">在本地运行 <code>npm run sync:workbench</code> 后，会自动汇总本周任务、项目迭代与会议，生成周复盘草稿。</p>
+            )
+          }
+        </article>
+
+        <article class="card wb-module">
+          <div class="wb-module-head">
+            <h3>个人目标与收入追踪</h3>
+            {goals ? <span class="badge badge-accent">本地私有</span> : <span class="badge">本地私有</span>}
+          </div>
+          {
+            goals ? (
+              <>
+                <div class="card-meta">
+                  <span>目标 {goals.goals.length} 个</span>
+                  <span>{goals.income.thisMonthLabel} 收入 ¥{goals.income.thisMonth.toLocaleString('zh-CN')}</span>
+                </div>
+                {goals.goals.length > 0 ? (
+                  <ul class="wb-goals">
+                    {goals.goals.slice(0, 3).map((goal) => (
+                      <li>
+                        <div class="wb-goal-head">
+                          <span>{goal.title}</span>
+                          <strong>{goal.progress}%</strong>
+                        </div>
+                        <div class="progress-track"><span style={`width: ${goal.progress}%`} /></div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>还没有目标，编辑 <code>private/workbench/goals.md</code> 添加目标与收入记录。</p>
+                )}
+                <div class="card-foot">
+                  <span class="card-meta">仅在本地可见</span>
+                  <a class="text-link" href="/workbench/goals/">查看目标与收入 <span aria-hidden="true">→</span></a>
+                </div>
+              </>
+            ) : (
+              <p class="wb-lock">在 <code>private/workbench/goals.md</code> 记录目标进度与收入，同步后只在本地工作台展示，不会进入公开仓库。</p>
+            )
+          }
+        </article>
+
+        <article class="card wb-module">
+          <div class="wb-module-head">
+            <h3>个人知识库</h3>
+            <span class="badge badge-accent">{kb.length} 条</span>
+          </div>
+          <div class="card-meta">
+            <span>Obsidian 同步</span>
+            <span>支持站内问答检索</span>
+          </div>
+          <ul class="wb-list">
+            {kb.slice(0, 3).map((entry) => (
+              <li>
+                <span class="wb-check wb-check-doc" aria-hidden="true" />
+                <a href={`/kb/${entry.id}/`}>{entry.data.title}</a>
+                <span class="chip">{entry.data.category}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="card-foot">
+            <span class="card-meta">概念 · 方法 · 清单</span>
+            <a class="text-link" href="/kb/">进入知识库 <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+
+        <article class="card wb-module">
+          <div class="wb-module-head">
+            <h3>项目进度跟踪</h3>
+            <span class="badge badge-accent">{activeProjects.length} 个进行中</span>
+          </div>
+          <ul class="wb-goals">
+            {activeProjects.slice(0, 3).map((project) => (
+              <li>
+                <div class="wb-goal-head">
+                  <a href={`/portfolio/${project.id}/`}>{project.data.title}</a>
+                  <strong>{project.data.progress !== undefined ? `${project.data.progress}%` : project.data.status}</strong>
+                </div>
+                {project.data.progress !== undefined && (
+                  <div class="progress-track"><span style={`width: ${project.data.progress}%`} /></div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {latestIterations.length > 0 && (
+            <p class="wb-note">最新迭代：{latestIterations[0].data.title}（{formatDate(latestIterations[0].data.date)}）</p>
+          )}
+          <div class="card-foot">
+            <span class="card-meta">{activity.length > 0 ? `GitHub 最近动态 ${activity.length} 条` : '作品集 + 迭代日志'}</span>
+            <span class="wb-links">
+              <a class="text-link" href="/iterations/">迭代日志 <span aria-hidden="true">→</span></a>
+              <a class="text-link" href="/portfolio/">作品集 <span aria-hidden="true">→</span></a>
+            </span>
+          </div>
+        </article>
+      </div>
+
+      {
+        !hasPrivateModule && (
+          <p class="wb-hint">
+            本地运行 <code>npm run sync:workbench</code> 同步 Obsidian、inbox 与 GitHub 数据；配置 <code>DEEPSEEK_API_KEY</code> 后会启用 AI 摘要与复盘生成。
+          </p>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .wb-digest {
+    gap: 16px;
+  }
+
+  .wb-digest-overview {
+    font-size: 16px;
+    color: var(--text-soft);
+    line-height: 1.8;
+  }
+
+  .wb-module {
+    gap: 12px;
+  }
+
+  .wb-module-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .wb-module-head h3 {
+    font-size: 17px;
+  }
+
+  .wb-module > p {
+    font-size: 14px;
+    color: var(--text-soft);
+    line-height: 1.7;
+  }
+
+  .wb-lock {
+    color: var(--muted);
+  }
+
+  .wb-lock code,
+  .wb-empty code,
+  .wb-hint code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--surface-strong);
+    border: 1px solid var(--border);
+    color: var(--accent-2);
+  }
+
+  .wb-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .wb-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13.8px;
+    color: var(--text-soft);
+    line-height: 1.55;
+  }
+
+  .wb-list li > span:not(.chip):not(.wb-check) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .wb-list a {
+    flex: 1;
+    min-width: 0;
+    transition: color 0.2s ease;
+  }
+
+  .wb-list a:hover {
+    color: var(--accent-2);
+  }
+
+  .wb-check {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    margin-top: 4px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+  }
+
+  .wb-check-doc {
+    border-radius: 50%;
+    border-color: color-mix(in srgb, var(--accent-2) 55%, transparent);
+    background: color-mix(in srgb, var(--accent-2) 18%, transparent);
+  }
+
+  .wb-goals {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .wb-goal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 13.8px;
+    color: var(--text-soft);
+    margin-bottom: 6px;
+  }
+
+  .wb-goal-head a:hover {
+    color: var(--accent-2);
+  }
+
+  .wb-goal-head strong {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent-2);
+  }
+
+  .wb-note {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .wb-links {
+    display: inline-flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .wb-empty {
+    padding: 32px 24px;
+    border-radius: var(--radius);
+    border: 1px dashed var(--border-strong);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .wb-hint {
+    margin-top: 22px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+</style>

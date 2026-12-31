@@ -1,0 +1,73 @@
+{
+  "updatedAt": "2026-12-31T09:53:45.630Z",
+  "items": [
+    {
+      "date": "2026-12-31",
+      "title": "2026-12-31 AI 行业摘要",
+      "overview": "今日共追踪 8 条 AI 动态，覆盖 LLM 大模型、AI Agent、RAG 检索增强、MCP 协议、Agent 框架、社区动态 等方向；热门项目包括 affaan-m/ECC、deepseek-ai/deepseek-harness、Graphify-Labs/graphify。",
+      "highlights": [
+        "LLM 大模型：affaan-m/ECC",
+        "AI Agent：deepseek-ai/deepseek-harness",
+        "RAG 检索增强：Graphify-Labs/graphify"
+      ],
+      "items": [
+        {
+          "title": "affaan-m/ECC",
+          "url": "https://github.com/affaan-m/ECC",
+          "source": "GitHub",
+          "category": "LLM 大模型",
+          "summary": "The agent harness performance optimization system. Skills, instincts, memory, security, and research-first development for Claude Code, Code…"
+        },
+        {
+          "title": "deepseek-ai/deepseek-harness",
+          "url": "https://github.com/deepseek-ai/deepseek-harness",
+          "source": "GitHub",
+          "category": "AI Agent",
+          "summary": "DeepSeek Harness: Everything is a Plugin."
+        },
+        {
+          "title": "Graphify-Labs/graphify",
+          "url": "https://github.com/Graphify-Labs/graphify",
+          "source": "GitHub",
+          "category": "RAG 检索增强",
+          "summary": "Turn any codebase, with its docs, SQL schemas, configs, and PDFs, into a queryable knowledge graph. A /graphify skill for Claude Code, Curso…"
+        },
+        {
+          "title": "morluto/rea",
+          "url": "https://github.com/morluto/rea",
+          "source": "GitHub",
+          "category": "MCP 协议",
+          "summary": "Reverse engineer anything, Reimagine everything. RE anything from app behavior down to native binaries. Discord: https://discord.gg/reatools"
+        },
+        {
+          "title": "langgenius/dify",
+          "url": "https://github.com/langgenius/dify",
+          "source": "GitHub",
+          "category": "Agent 框架",
+          "summary": "Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-ho…"
+        },
+        {
+          "title": "Claude Sift Beacon Evidence",
+          "url": "https://github.com/DavidBellamy/claude-sift-beacon-evidence",
+          "source": "Hacker News",
+          "category": "社区动态",
+          "summary": "Article URL: https://github.com/DavidBellamy/claude-sift-beacon-evidence Comments URL: https://news.ycombinator.com/item?id=51130170 Points: 54 # Comments: 10"
+        },
+        {
+          "title": "California outlaws free AI tools that won't tag your pictures",
+          "url": "https://reclaimthenet.org/california-outlaws-ai-tools-without-image-tagging",
+          "source": "Hacker News",
+          "category": "社区动态",
+          "summary": "Article URL: https://reclaimthenet.org/california-outlaws-ai-tools-without-image-tagging Comments URL: https://news.ycombinator.com/item?id=51129875 Points: 66 "
+        },
+        {
+          "title": "Show HN: Picgrep – ripgrep for images: cat{2} on sofa -dog, OCR, CLIP",
+          "url": "https://github.com/sunmodza/picgrep",
+          "source": "Hacker News",
+          "category": "社区动态",
+          "summary": "Article URL: https://github.com/sunmodza/picgrep Comments URL: https://news.ycombinator.com/item?id=51129845 Points: 5 # Comments: 0"
+        }
+      ]
+    }
+  ]
+}

@@ -7,3 +7,4 @@ dist/
 .env.local
 .screenshots/
 scripts/.*-manifest.json
+private/

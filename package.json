@@ -6,12 +6,13 @@
   "scripts": {
     "sync": "node scripts/sync-obsidian.mjs",
     "sync:github": "node scripts/sync-github.mjs",
+    "sync:workbench": "node scripts/sync-workbench.mjs",
     "sync:watch": "node scripts/sync-obsidian.mjs --watch",
     "agent:index": "node scripts/build-agent-index.mjs",
     "agent": "node server/agent.mjs",
-    "predev": "node scripts/sync-obsidian.mjs && node scripts/sync-github.mjs && node scripts/build-agent-index.mjs",
+    "predev": "node scripts/sync-obsidian.mjs && node scripts/sync-github.mjs && node scripts/sync-workbench.mjs && node scripts/build-agent-index.mjs",
     "dev": "astro dev",
-    "prebuild": "node scripts/sync-obsidian.mjs && node scripts/sync-github.mjs && node scripts/build-agent-index.mjs",
+    "prebuild": "node scripts/sync-obsidian.mjs && node scripts/sync-github.mjs && node scripts/sync-workbench.mjs && node scripts/build-agent-index.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro"

@@ -1,0 +1,22 @@
+{
+  "obsidian": {
+    "vault": "/Users/lunana/Obsidian-Projects",
+    "worklogs": "Daily Worklogs",
+    "meetings": "_Meetings",
+    "reports": "_Reports"
+  },
+  "privateDir": "private/workbench",
+  "inboxDir": "private/workbench/inbox",
+  "tasks": {
+    "max": 80,
+    "recentDays": 120
+  },
+  "digest": {
+    "maxItems": 8,
+    "maxEntries": 14,
+    "feeds": [
+      { "name": "Hacker News", "url": "https://hnrss.org/frontpage" },
+      { "name": "arXiv cs.AI", "url": "https://rss.arxiv.org/rss/cs.AI" }
+    ]
+  }
+}

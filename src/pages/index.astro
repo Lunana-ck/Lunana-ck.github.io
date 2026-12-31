@@ -1,4 +1,6 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import PostCard from '../components/PostCard.astro';
@@ -7,6 +9,7 @@ import ProjectCard from '../components/ProjectCard.astro';
 import { getPosts, getCases, getProjects, getKb, getIterations, groupKbByCategory } from '../lib/content';
 import { site, formatDate } from '../lib/site';
 import newsData from '../data/github-news.json';
+import digestData from '../data/workbench/digest.json';
 
 const [posts, cases, projects, kb, iterations] = await Promise.all([
   getPosts(),
@@ -26,6 +29,20 @@ const featuredProjects = projects.slice(0, 3);
 const latestIterations = iterations.slice(0, 3);
 const kbCategories = groupKbByCategory(kb);
 const latestNews = (newsData.items || []).slice(0, 3);
+
+const latestDigest = (digestData.items || [])[0] || null;
+function readPrivateTasks(): { stats: { pending: number; done: number }; items: { text: string; project: string }[] } | null {
+  const file = path.join(process.cwd(), 'private', 'workbench', 'tasks.json');
+  if (!fs.existsSync(file)) return null;
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return { stats: data.stats, items: (data.items || []).filter((item: any) => !item.done).slice(0, 3) };
+  } catch {
+    return null;
+  }
+}
+const workbenchTasks = readPrivateTasks();
+const latestIteration = iterations[0] || null;
 
 const stats = [
   { value: posts.length, label: '分析文章', href: '/blog/' },
@@ -58,6 +75,77 @@ const stats = [
             </a>
           ))
         }
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeading
+        index="00"
+        eyebrow="Workbench"
+        title="工作台 · 个人 AI 中枢"
+        description="每日 AI 行业摘要、工作任务、邮件与会议总结、知识库、项目进度、每周复盘、目标与收入追踪，收进同一个工作台。"
+        href="/workbench/"
+        linkLabel="进入工作台"
+      />
+      <div class="grid grid-3">
+        <article class="card">
+          <div class="card-meta">
+            <span class="badge badge-accent">每日 AI 摘要</span>
+            {latestDigest && <span>{latestDigest.date}</span>}
+          </div>
+          <h3><a href="/workbench/digest/">今日 AI 行业摘要</a></h3>
+          <p>
+            {latestDigest
+              ? latestDigest.overview
+              : '每天自动聚合 GitHub 高星项目与社区动态，由 AI 提炼成一份可快速读完的行业摘要。'}
+          </p>
+          <div class="card-foot">
+            <span class="card-meta">{latestDigest ? `${latestDigest.items.length} 条动态` : '自动生成'}</span>
+            <a class="text-link" href="/workbench/digest/">阅读摘要 <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-meta">
+            <span class="badge badge-accent">工作任务</span>
+            {workbenchTasks ? <span>待办 {workbenchTasks.stats.pending}</span> : <span>本地私有</span>}
+          </div>
+          <h3><a href="/workbench/">任务整理与会议总结</a></h3>
+          {workbenchTasks ? (
+            <p>
+              {workbenchTasks.items.length > 0
+                ? workbenchTasks.items.map((item) => `${item.project ? `${item.project}：` : ''}${item.text}`).join('；')
+                : '当前没有待办任务，全部已完成。'}
+            </p>
+          ) : (
+            <p>从 Obsidian 日志、项目笔记与会议记录中整理待办，把邮件、企微、Cursor 记录变成摘要与下一步行动。</p>
+          )}
+          <div class="card-foot">
+            <span class="card-meta">Obsidian · inbox</span>
+            <a class="text-link" href="/workbench/">打开工作台 <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-meta">
+            <span class="badge badge-accent">项目进度</span>
+            {latestIteration && <span>{formatDate(latestIteration.data.date)}</span>}
+          </div>
+          <h3>
+            <a href="/iterations/">{latestIteration ? latestIteration.data.title : '持续迭代的项目'}</a>
+          </h3>
+          <p>
+            {latestIteration
+              ? latestIteration.data.summary
+              : '跟踪正在推进的项目与每一次迭代，周复盘自动汇总本周进展与下周计划。'}
+          </p>
+          <div class="card-foot">
+            <span class="card-meta">迭代日志 · 周复盘</span>
+            <a class="text-link" href="/workbench/">查看工作台 <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
       </div>
     </div>
   </section>
