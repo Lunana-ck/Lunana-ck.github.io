@@ -409,7 +409,9 @@ function syncKb(config, kbRoot, ctx) {
     const frontmatter = {
       title,
       description: truncate(description, 150),
-      category: String(data.category || folder || config.kb.defaultCategory || '未分类').trim(),
+      category: String(
+        data.category || config.kb.categoryMap?.[folder] || folder || config.kb.defaultCategory || '未分类',
+      ).trim(),
       tags: normalizeList(data.tags),
       updatedAt,
     };

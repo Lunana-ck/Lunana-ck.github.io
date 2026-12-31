@@ -24,6 +24,16 @@
   "kb": {
     "vault": "kb",
     "requirePublish": true,
-    "defaultCategory": "未分类"
+    "defaultCategory": "未分类",
+    "categoryMap": {
+      "01_AI_Fundamentals": "AI 基础与模型原理",
+      "02_Agent_Engineering": "Agent 工程与 RAG",
+      "03_AI_Infrastructure": "AI 基础设施",
+      "04_AI_Product": "AI 产品",
+      "05_Business": "商业模式与增长",
+      "06_Projects": "实战项目",
+      "07_Personal_Brand": "个人品牌",
+      "08_Income": "收入与商业复盘"
+    }
   }
 }

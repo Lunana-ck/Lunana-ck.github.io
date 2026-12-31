@@ -1,0 +1,635 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const dimensions = [
+  {
+    key: 'tech',
+    label: '技术理解与前沿研究',
+    weight: 20,
+    desc: '能读懂论文与技术演进，判断技术趋势、成熟度与适用边界',
+  },
+  {
+    key: 'engineering',
+    label: 'AI 工程与实际开发',
+    weight: 20,
+    desc: '能把方案落地为可运行、可评测、可维护的工程实现',
+  },
+  {
+    key: 'product',
+    label: '产品与系统架构',
+    weight: 20,
+    desc: '能从场景出发设计产品形态与系统架构，做出关键取舍',
+  },
+  {
+    key: 'business',
+    label: '主业业务价值',
+    weight: 20,
+    desc: '能把 AI 能力转化为主业中的效率、收入或决策价值',
+  },
+  {
+    key: 'side',
+    label: '副业与商业验证',
+    weight: 15,
+    desc: '能独立完成获客、报价、交付并拿到真实商业结果',
+  },
+  {
+    key: 'brand',
+    label: '个人品牌与知识沉淀',
+    weight: 5,
+    desc: '持续输出文章、作品与公开分享，形成可被看见的影响力',
+  },
+];
+
+const scale = [0, 1, 2, 3, 4, 5];
+---
+
+<BaseLayout
+  title="季度成长评估"
+  description="个人 AI 能力季度自评：从技术理解、工程开发、产品架构、主业价值、副业验证与个人品牌六个维度，按季度评估成长。"
+>
+  <section class="page-hero">
+    <div class="container">
+      <a class="back-link" href="/workbench/">← 返回工作台</a>
+      <p class="eyebrow">Workbench — Quarterly Assessment</p>
+      <h1>个人 AI 能力季度评估</h1>
+      <p class="lead">
+        每季度评分一次：0 分代表尚未开始，5 分代表能够独立完成并有成果证明。不要只用学习时长衡量成长，用可验证的成果校准方向。
+      </p>
+      <div class="page-meta">
+        <span class="badge badge-accent">每季度一次</span>
+        <span class="badge">6 个维度 · 加权 100 分</span>
+        <span class="badge">数据仅保存在本浏览器</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 12px;">
+    <div class="container">
+      <div class="assess-layout">
+        <div class="assess-main">
+          <div class="assess-legend">
+            <span><strong>0</strong> 尚未开始</span>
+            <span><strong>1</strong> 了解概念</span>
+            <span><strong>2</strong> 跟随实践</span>
+            <span><strong>3</strong> 独立完成</span>
+            <span><strong>4</strong> 稳定产出</span>
+            <span><strong>5</strong> 有成果证明</span>
+          </div>
+
+          <div class="assess-list">
+            {
+              dimensions.map((dim) => (
+                <article class="card assess-row" data-assess-row data-key={dim.key} data-weight={dim.weight}>
+                  <div class="assess-row-head">
+                    <div>
+                      <h3>{dim.label}</h3>
+                      <p>{dim.desc}</p>
+                    </div>
+                    <div class="assess-row-meta">
+                      <span class="badge">权重 {dim.weight}%</span>
+                      <strong data-score-value>0/5</strong>
+                    </div>
+                  </div>
+                  <div class="assess-scale" role="group" aria-label={`${dim.label} 评分`}>
+                    {
+                      scale.map((value) => (
+                        <button
+                          type="button"
+                          class="assess-btn"
+                          data-score={value}
+                          aria-pressed={value === 0 ? 'true' : 'false'}
+                        >
+                          {value}
+                        </button>
+                      ))
+                    }
+                  </div>
+                </article>
+              ))
+            }
+          </div>
+        </div>
+
+        <aside class="assess-aside">
+          <div class="card assess-total-card">
+            <p class="eyebrow">综合能力得分</p>
+            <div class="assess-total">
+              <strong data-assess-total>0</strong>
+              <span>/ 100</span>
+            </div>
+            <div class="progress-track assess-track">
+              <span data-assess-bar style="width: 0%"></span>
+            </div>
+            <p class="assess-level" data-assess-level>尚未开始</p>
+            <div class="assess-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-assess-save>保存本次评估</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-assess-reset>重新评估</button>
+            </div>
+            <p class="assess-status" data-assess-status role="status"></p>
+            <p class="assess-disclaimer">这是自我评估工具，不代表行业认证或客观能力测评。</p>
+          </div>
+
+          <div class="card assess-history-card">
+            <div class="assess-history-head">
+              <h3>历史评估</h3>
+              <button type="button" class="assess-clear" data-assess-clear hidden>清空</button>
+            </div>
+            <div class="assess-history" data-assess-history>
+              <p class="assess-empty">还没有保存记录，完成评分后点击「保存本次评估」。</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const STORAGE_KEY = 'luna-ai-assessment-v1';
+
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-assess-row]'));
+  const totalEl = document.querySelector<HTMLElement>('[data-assess-total]')!;
+  const barEl = document.querySelector<HTMLElement>('[data-assess-bar]')!;
+  const levelEl = document.querySelector<HTMLElement>('[data-assess-level]')!;
+  const statusEl = document.querySelector<HTMLElement>('[data-assess-status]')!;
+  const saveBtn = document.querySelector<HTMLButtonElement>('[data-assess-save]')!;
+  const resetBtn = document.querySelector<HTMLButtonElement>('[data-assess-reset]')!;
+  const clearBtn = document.querySelector<HTMLButtonElement>('[data-assess-clear]')!;
+  const historyEl = document.querySelector<HTMLElement>('[data-assess-history]')!;
+
+  interface AssessmentRecord {
+    id: string;
+    date: string;
+    total: number;
+    scores: Record<string, number>;
+  }
+
+  const state: { draft: Record<string, number>; records: AssessmentRecord[] } = {
+    draft: {},
+    records: [],
+  };
+
+  rows.forEach((row) => {
+    state.draft[row.dataset.key!] = 0;
+  });
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed?.draft && typeof parsed.draft === 'object') {
+        rows.forEach((row) => {
+          const value = Number(parsed.draft[row.dataset.key!]);
+          state.draft[row.dataset.key!] = Number.isFinite(value) ? Math.min(5, Math.max(0, Math.round(value))) : 0;
+        });
+      }
+      if (Array.isArray(parsed?.records)) {
+        state.records = parsed.records.filter(
+          (item: AssessmentRecord) => item && typeof item.total === 'number' && item.scores,
+        );
+      }
+    } catch {
+      // 忽略本地存储异常
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // 忽略本地存储异常
+    }
+  }
+
+  function computeTotal(): number {
+    let total = 0;
+    rows.forEach((row) => {
+      const weight = Number(row.dataset.weight) || 0;
+      const score = state.draft[row.dataset.key!] || 0;
+      total += (score / 5) * weight;
+    });
+    return Math.round(total * 10) / 10;
+  }
+
+  function levelOf(total: number): string {
+    if (total <= 0) return '尚未开始';
+    if (total < 30) return '起步探索';
+    if (total < 50) return '基础建立';
+    if (total < 70) return '稳定实践';
+    if (total < 85) return '独立交付';
+    return '体系成熟';
+  }
+
+  function formatDate(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function renderRows() {
+    rows.forEach((row) => {
+      const key = row.dataset.key!;
+      const score = state.draft[key] || 0;
+      row.querySelectorAll<HTMLButtonElement>('[data-score]').forEach((button) => {
+        const value = Number(button.dataset.score);
+        const active = value === score;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      const valueEl = row.querySelector<HTMLElement>('[data-score-value]');
+      if (valueEl) valueEl.textContent = `${score}/5`;
+    });
+  }
+
+  function renderTotal() {
+    const total = computeTotal();
+    totalEl.textContent = String(total);
+    barEl.style.width = `${Math.min(100, total)}%`;
+    levelEl.textContent = levelOf(total);
+  }
+
+  function renderHistory() {
+    historyEl.innerHTML = '';
+    clearBtn.hidden = state.records.length === 0;
+    if (!state.records.length) {
+      const empty = document.createElement('p');
+      empty.className = 'assess-empty';
+      empty.textContent = '还没有保存记录，完成评分后点击「保存本次评估」。';
+      historyEl.appendChild(empty);
+      return;
+    }
+    state.records.forEach((record) => {
+      const item = document.createElement('div');
+      item.className = 'assess-history-item';
+      const head = document.createElement('div');
+      head.className = 'assess-history-row';
+      const dateEl = document.createElement('span');
+      dateEl.textContent = formatDate(record.date);
+      const scoreEl = document.createElement('strong');
+      scoreEl.textContent = `${record.total} / 100`;
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'assess-del';
+      delBtn.textContent = '删除';
+      delBtn.addEventListener('click', () => {
+        state.records = state.records.filter((entry) => entry.id !== record.id);
+        save();
+        renderHistory();
+      });
+      head.append(dateEl, scoreEl, delBtn);
+      item.appendChild(head);
+
+      const detail = document.createElement('div');
+      detail.className = 'assess-history-detail';
+      rows.forEach((row) => {
+        const chip = document.createElement('span');
+        const label = row.querySelector('h3')?.textContent?.trim() || row.dataset.key!;
+        chip.textContent = `${label.slice(0, 6)} ${record.scores[row.dataset.key!] ?? 0}`;
+        detail.appendChild(chip);
+      });
+      item.appendChild(detail);
+      historyEl.appendChild(item);
+    });
+  }
+
+  function showStatus(text: string) {
+    statusEl.textContent = text;
+    window.setTimeout(() => {
+      if (statusEl.textContent === text) statusEl.textContent = '';
+    }, 2600);
+  }
+
+  rows.forEach((row) => {
+    const key = row.dataset.key!;
+    row.querySelectorAll<HTMLButtonElement>('[data-score]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.draft[key] = Number(button.dataset.score);
+        save();
+        renderRows();
+        renderTotal();
+      });
+    });
+  });
+
+  saveBtn.addEventListener('click', () => {
+    const total = computeTotal();
+    state.records.unshift({
+      id: `${Date.now()}`,
+      date: new Date().toISOString(),
+      total,
+      scores: { ...state.draft },
+    });
+    state.records = state.records.slice(0, 20);
+    save();
+    renderHistory();
+    showStatus(`已保存本次评估（${formatDate(new Date().toISOString())}）`);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    rows.forEach((row) => {
+      state.draft[row.dataset.key!] = 0;
+    });
+    save();
+    renderRows();
+    renderTotal();
+    showStatus('已重置评分，可以开始新一轮评估');
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (!window.confirm('确定清空全部历史评估记录吗？')) return;
+    state.records = [];
+    save();
+    renderHistory();
+    showStatus('历史记录已清空');
+  });
+
+  load();
+  renderRows();
+  renderTotal();
+  renderHistory();
+</script>
+
+<style>
+  .assess-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .assess-main {
+    min-width: 0;
+  }
+
+  .assess-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-bottom: 18px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .assess-legend strong {
+    font-family: var(--font-mono);
+    color: var(--accent-2);
+    margin-right: 4px;
+  }
+
+  .assess-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .assess-row {
+    gap: 16px;
+    padding: 22px 24px;
+  }
+
+  .assess-row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .assess-row-head h3 {
+    font-size: 17px;
+  }
+
+  .assess-row-head p {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .assess-row-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex: none;
+  }
+
+  .assess-row-meta strong {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent-2);
+  }
+
+  .assess-scale {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .assess-btn {
+    width: 44px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-soft);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  }
+
+  .assess-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+    transform: translateY(-1px);
+  }
+
+  .assess-btn.active {
+    color: var(--btn-text);
+    background: var(--gradient);
+    border-color: transparent;
+    font-weight: 700;
+    box-shadow: 0 8px 20px -10px rgba(110, 231, 216, 0.6);
+  }
+
+  .assess-aside {
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .assess-total-card {
+    gap: 14px;
+  }
+
+  .assess-total {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .assess-total strong {
+    font-size: 46px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .assess-total span {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .assess-track {
+    height: 8px;
+  }
+
+  .assess-level {
+    font-size: 13.5px;
+    color: var(--text-soft);
+  }
+
+  .assess-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .assess-status {
+    min-height: 18px;
+    font-size: 12.5px;
+    color: var(--accent-2);
+  }
+
+  .assess-disclaimer {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .assess-history-card {
+    gap: 12px;
+  }
+
+  .assess-history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .assess-history-head h3 {
+    font-size: 15px;
+  }
+
+  .assess-clear {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .assess-clear:hover {
+    color: var(--accent-2);
+  }
+
+  .assess-history {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .assess-empty {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .assess-history-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .assess-history-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .assess-history-row strong {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    color: var(--accent-2);
+    font-size: 13px;
+  }
+
+  .assess-del {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    cursor: pointer;
+    padding: 0 2px;
+  }
+
+  .assess-del:hover {
+    color: #ff8f8f;
+  }
+
+  .assess-history-detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 8px;
+  }
+
+  .assess-history-detail span {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    color: var(--text-soft);
+    background: var(--surface);
+  }
+
+  @media (max-width: 960px) {
+    .assess-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .assess-aside {
+      position: static;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .assess-row-head {
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .assess-row-meta {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+  }
+</style>
